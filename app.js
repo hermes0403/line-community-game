@@ -4,7 +4,7 @@ const SUPABASE_URL = "https://xpetopmtaloqxjrhjvpw.supabase.co";
 const SUPABASE_KEY = "sb_publishable_mx_nm8bUTJvUbC8AyScqSQ_wDKANUxF";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (s) => document.querySelector(s);
-const state = { user:null, profile:null, page:"home", pools:[], products:[], tasks:[], selectedPool:null, authMode:"login" };
+const state = { user:null, profile:null, page:"home", pools:[], products:[], tasks:[], selectedPool:null, authMode:"quick" };
 const esc = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = n => Number(n||0).toLocaleString("zh-TW");
 function toast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
