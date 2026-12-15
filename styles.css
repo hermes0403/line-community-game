@@ -70,3 +70,11 @@
 .inventory-stat{align-items:flex-start}
 .inventory-stat .tag{white-space:nowrap}
 @media(max-width:480px){.inventory-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.inventory-item{padding:7px}}
+
+
+/* Daily check-in cards: unified soft purple palette */
+.checkin-day{min-width:0;text-align:center;padding:12px 6px;border:1px solid #3c3753;border-radius:12px;background:#211e30;color:#eeeaff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.checkin-day strong{font-size:13px}.checkin-day .checkin-gem{font-size:22px;margin:2px 0}.checkin-day>b{font-size:15px;color:#d8ceff}.checkin-day small{display:block;margin-top:3px;font-size:11px;color:#aaa4bf}
+.checkin-day.is-done{background:#29243b;border-color:#51476d}.checkin-day.is-done small{color:#c1b5e8}
+.checkin-day.is-current{background:#302a47;border-color:#8170bd;box-shadow:inset 0 0 0 1px #8170bd33}.checkin-day.is-current small{color:#e0d7ff;font-weight:700}
+.checkin-day.is-pending{background:#201e2d;border-color:#373249}
