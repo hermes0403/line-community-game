@@ -6,6 +6,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (s) => document.querySelector(s);
 const state = { user:null, profile:null, page:"home", tasks:[], announcements:[], products:[], adminPlayers:[], authMode:"create", newCredentials:null, loading:false };
 let presenceHeartbeatTimer=null, adminPresenceTimer=null;
+const presenceSessionId=crypto.randomUUID();
 const esc = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = n => Number(n||0).toLocaleString("zh-TW");
 function toast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
@@ -176,7 +177,7 @@ function adminPage(){
     <section class="admin-section admin-card"><div class="admin-card-head"><span class="admin-icon">☑️</span><div><h3>建立任務</h3><p>設定玩家可完成的每日或每週任務</p></div></div><form id="task-form" class="form"><div class="field"><label>任務名稱</label><input name="name" required placeholder="輸入任務名稱"></div><div class="field"><label>任務週期</label><select name="period"><option value="daily">每日</option><option value="weekly">每週</option></select></div><div class="field"><label>任務說明</label><input name="description" placeholder="簡短說明任務內容"></div><div class="form two"><div class="field"><label>鑽石獎勵 💎</label><input name="reward_points" type="number" min="0" value="10"></div><div class="field"><label>完成目標次數</label><input name="target_count" type="number" min="1" value="1"></div></div><button class="btn">建立任務</button></form></section>
     <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">🧩</span><div><h3>手動更新任務進度</h3><p>指定玩家並調整任務完成次數</p></div></div><form id="progress-form" class="form admin-progress-form"><div class="field"><label>選擇玩家</label><select name="user_id" required><option value="">請選擇已通過審核的玩家</option></select></div><div class="field"><label>選擇任務</label><select name="task_id" required>${state.tasks.filter(t=>t.task_type!=="login_milestone").map(t=>'<option value="'+t.id+'">'+esc(t.name)+'（獎勵 💎 '+fmt(t.reward_points)+'）</option>').join("")}</select></div><button class="btn" type="submit">標記完成並發放鑽石</button></form></section>
     <section class="admin-section admin-focus admin-wide"><div class="admin-title"><div><span class="eyebrow">MEMBER CONTROL</span><h3>👥 玩家管理中心</h3><p>審核新加入申請、管理現有玩家帳號</p></div><span class="admin-badge">管理員專用</span></div><div class="admin-member-grid"><div class="admin-subsection"><h4>🕒 待審核加入申請</h4><div id="pending-player-list" class="list">讀取中…</div></div><div class="admin-subsection"><h4>👥 全部玩家帳號</h4><div id="player-list" class="list">讀取中…</div></div></div></section>
-    <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">🟢</span><div><h3>玩家在線狀況</h3><p>90 秒內有連線活動視為在線，每 15 秒自動更新</p></div><span class="tag" id="admin-online-count">讀取中</span></div><div id="admin-online-list" class="list"><div class="empty">正在讀取在線玩家…</div></div></section>
+    <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">🟢</span><div><h3>玩家在線狀況</h3><p>110 秒內有心跳視為在線，每 40 秒更新；統計進入次數與累積遊玩時間</p></div><span class="tag" id="admin-online-count">讀取中</span></div><div id="admin-online-list" class="list"><div class="empty">正在讀取在線玩家…</div></div></section>
     <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">🎁</span><div><h3>發放玩家獎勵</h3><p>選擇玩家後，直接發放鑽石、挖掘寵物或背包道具</p></div></div><form id="admin-reward-form" class="form"><div class="field"><label>選擇玩家</label><select name="user_id" required><option value="">請選擇玩家</option></select></div><div class="field"><label>獎勵類型</label><select name="reward_type" id="admin-reward-type"><option value="diamonds">鑽石</option><option value="mining_pet">九尾挖掘寵物</option><option value="item">背包道具</option></select></div><div class="field" id="reward-amount-field"><label>鑽石數量</label><input name="amount" type="number" min="1" max="1000000" step="1" value="100" required></div><div class="field" id="reward-tail-field" hidden><label>挖掘寵物尾數</label><select name="tail"><option value="1">一尾</option><option value="2">二尾</option><option value="3">三尾</option><option value="4">四尾</option><option value="5">五尾</option><option value="6">六尾</option><option value="7">七尾</option><option value="8">八尾</option><option value="9">九尾</option></select></div><div class="field" id="reward-item-field" hidden><label>道具名稱</label><input name="item_name" maxlength="80" placeholder="輸入要放進玩家背包的道具名稱"></div><button class="btn" type="submit">確認發放</button></form><div class="admin-subsection"><h4>最近發放紀錄</h4><div id="admin-reward-log" class="list">讀取中…</div></div></section>
     <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">💎</span><div><h3>鑽石商城管理</h3><p>新增商品、調整價格與庫存、管理上架狀態</p></div></div><form id="shop-product-form" class="form"><input type="hidden" name="product_id"><div class="form two"><div class="field"><label>商品名稱</label><input name="name" maxlength="80" required placeholder="輸入商品名稱"></div><div class="field"><label>鑽石價格</label><input name="price" type="number" min="0" step="1" required value="10"></div></div><div class="field"><label>商品說明</label><textarea name="description" maxlength="500" placeholder="說明商品內容"></textarea></div><div class="field"><label>庫存（留空代表不限量）</label><input name="stock" type="number" min="0" step="1" placeholder="例如 20"></div><button class="btn" type="submit">新增商品</button><button class="btn secondary" type="button" id="shop-product-cancel" hidden>取消編輯</button></form><div id="admin-shop-list" class="list" style="margin-top:16px">讀取中…</div></section>
 
@@ -190,13 +191,14 @@ function adminPage(){
   loadAdminPresence();
   loadAdminRewardLogs();
   if(adminPresenceTimer)clearInterval(adminPresenceTimer);
-  adminPresenceTimer=setInterval(loadAdminPresence,15000);
+  adminPresenceTimer=setInterval(loadAdminPresence,40000);
   loadAdminShopProducts();
   loadAdminShopStats();
   loadAdminItemUses();
   loadAdminDailyCheckins();
   loadAdminDiamondLeaderboard();
   makeAdminSectionsCollapsible();
+  syncAdminRewardFields();
 }
 function makeAdminSectionsCollapsible(){
   const dashboard=document.querySelector(".admin-dashboard");
@@ -314,11 +316,11 @@ async function startPresenceHeartbeat(){
   if(presenceHeartbeatTimer)clearInterval(presenceHeartbeatTimer);
   const beat=async()=>{
     if(!state.user||!state.profile||state.profile.approval_status!=="approved")return;
-    const {error}=await supabase.rpc("update_player_presence");
+    const {error}=await supabase.rpc("update_player_presence",{p_session_id:presenceSessionId});
     if(error)console.warn("在線狀態更新失敗：",error.message);
   };
   await beat();
-  presenceHeartbeatTimer=setInterval(beat,30000);
+  presenceHeartbeatTimer=setInterval(beat,40000);
 }
 async function loadAdminPresence(){
   const box=$("#admin-online-list"),count=$("#admin-online-count");
@@ -330,7 +332,8 @@ async function loadAdminPresence(){
   if(!online.length){box.innerHTML='<div class="empty">目前沒有在線玩家</div>';return}
   box.innerHTML=online.map(x=>{
     const seconds=Math.max(0,Math.floor((Date.now()-Date.parse(x.last_seen))/1000));
-    return '<div class="record online-record"><div><strong><span class="online-dot"></span>'+esc(x.display_name||"未知玩家")+'</strong><p>最近活動：'+(seconds<5?"剛剛":seconds+" 秒前")+'</p></div><span class="tag online-tag">在線</span></div>';
+    const total=Math.max(0,Number(x.total_play_seconds)||0),hours=Math.floor(total/3600),minutes=Math.floor((total%3600)/60);
+    return '<div class="record online-record"><div><strong><span class="online-dot"></span>'+esc(x.display_name||"未知玩家")+'</strong><p>最近活動：'+(seconds<5?"剛剛":seconds+" 秒前")+'</p><p class="muted">累積遊玩：'+(hours?hours+" 小時 ":"")+minutes+' 分鐘 · 進入 '+fmt(x.session_count)+' 次</p></div><span class="tag online-tag">在線</span></div>';
   }).join("");
 }
 async function loadAdminRewardLogs(){
@@ -383,11 +386,18 @@ document.addEventListener("click",async e=>{
   const claim=e.target.closest("[data-claim]");if(claim){claim.disabled=true;const rpcName=claim.dataset.taskType==="login_milestone"?"claim_login_milestone":"claim_task_reward";const {error}=await supabase.rpc(rpcName,{p_task_id:claim.dataset.claim});if(error){toast(error.message);claim.disabled=false}else{toast("已取得鑽石");await loadApp();state.page="tasks";await tasksPage()}return}
   const hide=e.target.closest("[data-hide-announcement]");if(hide&&isAdmin()){const {error}=await supabase.from("announcements").update({active:false}).eq("id",hide.dataset.hideAnnouncement);toast(error?.message||"公告已下架");await loadApp();state.page="admin";adminPage();return}
 });
+function syncAdminRewardFields(){
+  const form=$("#admin-reward-form");if(!form)return;
+  const type=form.elements.reward_type.value;
+  $("#reward-amount-field").hidden=type!=="diamonds";
+  $("#reward-tail-field").hidden=type!=="mining_pet";
+  $("#reward-item-field").hidden=type!=="item";
+  form.elements.amount.required=type==="diamonds";
+  form.elements.tail.required=type==="mining_pet";
+  form.elements.item_name.required=type==="item";
+}
 document.addEventListener("change",e=>{
-  if(e.target.id!=="admin-reward-type")return;
-  const type=e.target.value;
-  $("#reward-amount-field").hidden=type!=="diamonds";$("#reward-tail-field").hidden=type!=="mining_pet";$("#reward-item-field").hidden=type!=="item";
-  $("#admin-reward-form").elements.amount.required=type==="diamonds";$("#admin-reward-form").elements.tail.required=type==="mining_pet";$("#admin-reward-form").elements.item_name.required=type==="item";
+  if(e.target.id==="admin-reward-type")syncAdminRewardFields();
 });
 document.addEventListener("submit",async e=>{
   const f=e.target;
@@ -443,8 +453,7 @@ document.addEventListener("submit",async e=>{
       });
       if(error)throw error;
       toast(player.display_name+" 已收到："+data.description);
-      f.reset();$("#reward-amount-field").hidden=false;$("#reward-tail-field").hidden=true;$("#reward-item-field").hidden=true;
-      f.elements.amount.required=true;f.elements.tail.required=false;f.elements.item_name.required=false;
+      f.reset();syncAdminRewardFields();
       await loadAdminRewardLogs();await loadAdminPlayers();
     }catch(error){toast(error.message||"發放失敗")}finally{submit.disabled=false}
     return;
