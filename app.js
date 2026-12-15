@@ -103,7 +103,7 @@ async function tasksPage(){
   const now=new Date();const daily=now.toLocaleDateString("en-CA",{timeZone:"Asia/Taipei"});
   const wd=new Date(now.toLocaleString("en-US",{timeZone:"Asia/Taipei"}));wd.setDate(wd.getDate()-((wd.getDay()+6)%7));
   const week=wd.getFullYear()+"-"+String(wd.getMonth()+1).padStart(2,"0")+"-"+String(wd.getDate()).padStart(2,"0");
-  const rows=state.tasks.filter(t=>t.task_type!=="login_milestone").map(t=>{const key=t.task_type==="login_milestone"?"lifetime":(t.period==="daily"?daily:week);const p=(progress||[]).find(x=>x.task_id===t.id&&x.period_key===key);return {...t,progress:p?.progress||0,claimed:!!p?.claimed_at}});
+  const rows=state.tasks.map(t=>{const key=t.task_type==="login_milestone"?"lifetime":(t.period==="daily"?daily:week);const p=(progress||[]).find(x=>x.task_id===t.id&&x.period_key===key);return {...t,progress:p?.progress||0,claimed:!!p?.claimed_at}});
   shell(`<div class="container"><div class="section-head"><div><h2>任務中心</h2><p>完成任務可獲得鑽石</p></div></div><div class="list">${rows.map(t=>`<div class="task"><div><div class="row" style="justify-content:flex-start"><strong>${esc(t.name)}</strong><span class="tag">${t.task_type==="login_milestone"?"累積登入":t.period==="daily"?"每日":"每週"}</span></div><p>${esc(t.description)} · 進度 ${t.progress}/${t.target_count}</p><p>完成獎勵：💎 ${fmt(t.reward_points)}</p></div><button class="btn ${t.claimed?"secondary":""}" data-claim="${t.id}" data-task-type="${t.task_type}" ${t.progress<t.target_count||t.claimed?"disabled":""}>${t.claimed?"已完成":t.progress>=t.target_count?"領取鑽石":"進行中"}</button></div>`).join("")||'<div class="empty">目前尚未發布任務</div>'}</div></div>`);
 }
 async function shopPage(){
