@@ -5,7 +5,7 @@ const SUPABASE_KEY = "sb_publishable_mx_nm8bUTJvUbC8AyScqSQ_wDKANUxF";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (s) => document.querySelector(s);
 const state = { user:null, profile:null, page:"home", tasks:[], announcements:[], products:[], adminPlayers:[], authMode:"create", newCredentials:null, loading:false };
-let presenceHeartbeatTimer=null, adminPresenceTimer=null, miningRealtimeChannel=null, miningRefreshTimer=null;
+let presenceHeartbeatTimer=null, adminPresenceTimer=null, miningRealtimeChannel=null, miningRefreshTimer=null, activeMiningLayer=1;
 const presenceSessionId=crypto.randomUUID();
 const esc = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = n => Number(n||0).toLocaleString("zh-TW");
@@ -138,66 +138,83 @@ async function shopPage(){
 }
 
 const miningLayers=[
-  {layer:1,name:"第一層・淺層礦脈",unlock:0,reward:2,icon:"🪨"},
-  {layer:2,name:"第二層・水晶礦脈",unlock:100,reward:3,icon:"💠"},
-  {layer:3,name:"第三層・深層礦脈",unlock:500,reward:4,icon:"✨"},
-  {layer:4,name:"第四層・核心礦脈",unlock:1500,reward:5,icon:"🔮"}
+ {layer:1,name:"淺層礦坑",unlock:0},
+ {layer:2,name:"水晶礦坑",unlock:100},
+ {layer:3,name:"深層礦坑",unlock:500},
+ {layer:4,name:"核心礦坑",unlock:1500}
 ];
-function miningNodeCards(nodes,totalHits){
-  const byLayer=new Map((nodes||[]).map(n=>[Number(n.layer),n]));
-  return miningLayers.map(layer=>{
-    const node=byLayer.get(layer.layer);
-    const unlocked=Number(totalHits||0)>=layer.unlock;
-    const hp=Number(node?.hp??layer.layer*30),max=Number(node?.max_hp??layer.layer*30);
-    const pct=max?Math.max(0,Math.min(100,hp/max*100)):0;
-    const wait=node?.respawn_at?Math.max(0,Math.ceil((Date.parse(node.respawn_at)-Date.now())/1000)):0;
-    const waiting=hp===0&&wait>0;
-    const label=!unlocked?`累積挖掘 ${fmt(layer.unlock)} 次解鎖`:waiting?`礦脈生成中 · ${wait} 秒`:hp===0?"重新開採":`⛏️ 挖掘 · +💎 ${layer.reward}`;
-    return `<article class="mine-node ${unlocked?"":"locked"}"><div class="mine-node-top"><span class="mine-node-icon">${layer.icon}</span><div><strong>${layer.name}</strong><small>${unlocked?"已解鎖":"尚未解鎖"} · 每次 +💎 ${layer.reward}</small></div></div><div class="mine-hp-row"><span>共同礦脈耐久</span><b>${fmt(hp)} / ${fmt(max)}</b></div><div class="mine-hp"><span style="width:${pct}%"></span></div><button class="btn ${unlocked?"":"secondary"}" data-mine-layer="${layer.layer}" ${!unlocked||waiting?"disabled":""}>${label}</button></article>`;
-  }).join("");
+function miningMapMarkup(tiles,layer,totalHits,resetAt){
+ const map=new Map((tiles||[]).map(t=>[`${t.x}-${t.y}`,t]));
+ const resetReady=resetAt&&Date.parse(resetAt)<=Date.now();
+ const minedCount=(tiles||[]).filter(t=>t.mined).length;
+ const cells=[];
+ for(let y=1;y<=8;y++)for(let x=1;x<=10;x++){
+  const tile=map.get(`${x}-${y}`);
+  const mined=!!tile?.mined&&!resetReady;
+  const revealed=mined?tile.tile_type:null;
+  const icon=mined?(revealed==="gem"?"✨":revealed==="diamond"?"💎":""):"";
+  const hp=Number(tile?.hp||0),max=Number(tile?.max_hp||1);
+  const damage=!mined&&tile&&hp<max?" damaged":"";
+  const disabled=!tile||(!resetReady&&tile.mined);
+  cells.push(`<button class="mine-tile ${mined?"dug":""}${damage}" data-mine-tile data-layer="${layer}" data-x="${x}" data-y="${y}" ${disabled?"disabled":""} aria-label="第${y}排第${x}格">${mined?(icon||""):"🪨"}${!mined&&hp>0&&hp<max?`<small>${hp}</small>`:""}</button>`);
+ }
+ const count=resetReady?0:minedCount;
+ return `<div class="mine-map-frame"><div class="mine-map-grid">${cells.join("")}</div></div><div class="mine-map-footer"><span>已挖掘 ${count} / 80 格</span><span>${resetReady?"新礦層已生成，可以開始挖掘":count===80?"整層已開採，45 秒後重新生成":"每次挖掘間隔 3 秒"}</span></div>`;
 }
 async function refreshMiningWorld(){
-  if(state.page!=="mining")return;
-  const [nodesRes,statsRes]=await Promise.all([
-    supabase.from("mining_world_nodes").select("layer,hp,max_hp,cycle_id,respawn_at").order("layer"),
-    supabase.from("mining_world_stats").select("total_hits,gems").eq("user_id",state.user.id).maybeSingle()
-  ]);
-  if(nodesRes.error)return;
-  const hits=Number(statsRes.data?.total_hits||0);
-  const target=$("#mining-world-nodes");
-  if(target){target.dataset.totalHits=String(hits);target.innerHTML=miningNodeCards(nodesRes.data||[],hits)}
-  const gems=$("#mining-gem-count");if(gems)gems.textContent=fmt(statsRes.data?.gems||0);
-  const hitCount=$("#mining-hit-count");if(hitCount)hitCount.textContent=fmt(hits);
+ if(state.page!=="mining")return;
+ const [tilesRes,mapsRes,statsRes]=await Promise.all([
+  supabase.from("mining_world_tiles").select("layer,x,y,hp,max_hp,tile_type,mined").eq("layer",activeMiningLayer).order("y").order("x"),
+  supabase.from("mining_world_maps").select("layer,cycle_id,reset_at").eq("layer",activeMiningLayer).maybeSingle(),
+  supabase.from("mining_world_stats").select("total_hits,gems").eq("user_id",state.user.id).maybeSingle()
+ ]);
+ if(tilesRes.error||mapsRes.error)return;
+ const hits=Number(statsRes.data?.total_hits||0),resetAt=mapsRes.data?.reset_at;
+ const target=$("#mining-map");if(target)target.innerHTML=miningMapMarkup(tilesRes.data||[],activeMiningLayer,hits,resetAt);
+ const gems=$("#mining-gem-count");if(gems)gems.textContent=fmt(statsRes.data?.gems||0);
+ const hitCount=$("#mining-hit-count");if(hitCount)hitCount.textContent=fmt(hits);
+ const total=$("#mining-map-total");if(total)total.textContent=fmt(hits);
 }
 async function miningPage(){
-  const [petsRes,nodesRes,statsRes,leaderRes]=await Promise.all([
-    supabase.from("mining_pets").select("id,tail,daily_income,acquired_at,last_collected_date").eq("user_id",state.user.id).order("acquired_at",{ascending:false}).limit(300),
-    supabase.from("mining_world_nodes").select("layer,hp,max_hp,cycle_id,respawn_at").order("layer"),
-    supabase.from("mining_world_stats").select("total_hits,gems").eq("user_id",state.user.id).maybeSingle(),
-    supabase.rpc("get_mining_leaderboard")
-  ]);
-  if(petsRes.error||nodesRes.error||statsRes.error){
-    shell('<div class="container"><div class="empty">挖掘基地讀取失敗：'+esc(petsRes.error?.message||nodesRes.error?.message||statsRes.error?.message)+'</div></div>');return;
-  }
-  const rows=petsRes.data||[],stats=statsRes.data||{total_hits:0,gems:0},hits=Number(stats.total_hits||0);
-  const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Taipei"});
-  const dayDiff=(from,to)=>Math.max(0,Math.round((Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z"))/86400000));
-  const pending=rows.reduce((sum,p)=>sum+dayDiff(p.last_collected_date,today)*Number(p.daily_income),0);
-  const daily=rows.reduce((sum,p)=>sum+Number(p.daily_income),0);
-  const leaderboard=leaderRes.data||[];
-  shell(`<div class="container mining-container">
-    <section class="mining-hero"><div class="eyebrow">MINING BASE</div><h1>⛏️ 挖掘基地</h1><p>加入共同礦場，和其他玩家一起開採礦脈。每次挖掘可獲得鑽石，完成整條礦脈後，達標貢獻者可獲得寶石。</p><div class="mining-stats"><div><small>累積挖掘</small><strong id="mining-hit-count">${fmt(hits)} 次</strong></div><div><small>寶石收藏</small><strong>✨ <span id="mining-gem-count">${fmt(stats.gems)}</span></strong></div><div><small>每日寵物收益</small><strong>💎 ${fmt(daily)}</strong></div></div><div class="mining-personal-income"><span>寵物待領取收益</span><b>💎 ${fmt(pending)}</b><button class="btn mining-collect" id="collect-mining" ${pending<=0?"disabled":""}>領取</button></div></section>
-    <section class="panel mining-world-panel"><div class="section-head"><div><h2>🌐 多人共同礦場</h2><p>所有玩家共用礦脈耐久，每次挖掘有 3 秒冷卻。</p></div><span class="tag">即時更新</span></div><div id="mining-world-nodes" data-total-hits="${hits}" class="mine-node-list">${miningNodeCards(nodesRes.data||[],hits)}</div><p class="mine-note">每次挖掘可獲得鑽石。礦脈被開採完成時，本輪貢獻達 3 次以上的玩家各獲得 1 顆寶石。礦脈於 30 秒後重新生成。</p></section>
-    <section class="panel"><div class="section-head"><div><h2>🏆 挖掘貢獻排行榜</h2><p>依累積挖掘次數排名</p></div></div><div class="list mining-leaderboard">${leaderboard.map((p,i)=>`<div class="record"><div><strong>${i+1}. ${esc(p.display_name||"玩家")}</strong></div><b>${fmt(p.total_hits)} 次</b></div>`).join("")||'<div class="empty">目前還沒有挖掘紀錄</div>'}</div></section>
-    <section class="panel"><div class="section-head"><div><h2>🎒 我的挖掘寵物</h2><p>每隻寵物獨立累積收益，領取時一次結算</p></div></div><div class="mining-pets">${rows.map(p=>`<article class="mining-pet tail-${p.tail}"><div class="mining-pet-icon">${"🦊".repeat(Math.min(p.tail,3))}</div><div><strong>${["","一尾","二尾","三尾","四尾","五尾","六尾","七尾","八尾","九尾"][p.tail]}</strong><p>每日 +💎 ${fmt(p.daily_income)}</p><small>已累積 ${dayDiff(p.last_collected_date,today)} 天</small></div></article>`).join("")||'<div class="empty">目前還沒有挖掘寵物，先孵化一顆狩獵蛋吧！</div>'}</div></section>
-  </div>`);
-  if(!miningRealtimeChannel){
-    miningRealtimeChannel=supabase.channel("shared-mining-world")
-      .on("postgres_changes",{event:"*",schema:"public",table:"mining_world_nodes"},()=>refreshMiningWorld())
-      .on("postgres_changes",{event:"*",schema:"public",table:"mining_world_stats",filter:"user_id=eq."+state.user.id},()=>refreshMiningWorld())
-      .subscribe();
-  }
-  if(!miningRefreshTimer)miningRefreshTimer=setInterval(refreshMiningWorld,10000);
+ const [petsRes,tilesRes,mapsRes,statsRes,leaderRes]=await Promise.all([
+  supabase.from("mining_pets").select("id,tail,daily_income,acquired_at,last_collected_date").eq("user_id",state.user.id).order("acquired_at",{ascending:false}).limit(300),
+  supabase.from("mining_world_tiles").select("layer,x,y,hp,max_hp,tile_type,mined").eq("layer",activeMiningLayer).order("y").order("x"),
+  supabase.from("mining_world_maps").select("layer,cycle_id,reset_at").eq("layer",activeMiningLayer).maybeSingle(),
+  supabase.from("mining_world_stats").select("total_hits,gems").eq("user_id",state.user.id).maybeSingle(),
+  supabase.rpc("get_mining_leaderboard")
+ ]);
+ if(petsRes.error||tilesRes.error||mapsRes.error||statsRes.error){
+  shell('<div class="container"><div class="empty">挖掘基地讀取失敗：'+esc(petsRes.error?.message||tilesRes.error?.message||mapsRes.error?.message||statsRes.error?.message)+'</div></div>');return;
+ }
+ const rows=petsRes.data||[],stats=statsRes.data||{total_hits:0,gems:0},hits=Number(stats.total_hits||0);
+ const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Taipei"});
+ const dayDiff=(from,to)=>Math.max(0,Math.round((Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z"))/86400000));
+ const pending=rows.reduce((sum,p)=>sum+dayDiff(p.last_collected_date,today)*Number(p.daily_income),0);
+ const daily=rows.reduce((sum,p)=>sum+Number(p.daily_income),0);
+ const unlocked=miningLayers.filter(l=>hits>=l.unlock);
+ if(!unlocked.some(l=>l.layer===activeMiningLayer))activeMiningLayer=1;
+ const layer= miningLayers.find(l=>l.layer===activeMiningLayer);
+ const leaderboard=leaderRes.data||[];
+ shell(`<div class="container mining-container">
+  <section class="mining-hero"><div class="eyebrow">MINING BASE</div><h1>⛏️ 挖掘基地</h1><p>在共同地下礦區自由選擇位置挖掘。所有玩家看到同一張地圖，挖開的位置會即時同步。</p><div class="mining-stats"><div><small>累積挖掘</small><strong id="mining-hit-count">${fmt(hits)} 次</strong></div><div><small>寶石收藏</small><strong>✨ <span id="mining-gem-count">${fmt(stats.gems)}</span></strong></div><div><small>寵物每日收益</small><strong>💎 ${fmt(daily)}</strong></div></div><div class="mining-personal-income"><span>寵物待領取收益</span><b>💎 ${fmt(pending)}</b><button class="btn mining-collect" id="collect-mining" ${pending<=0?"disabled":""}>領取</button></div></section>
+  <section class="panel mining-map-panel"><div class="section-head"><div><h2>🗺️ 地下礦區地圖</h2><p>點擊地圖上的石塊進行挖掘，其他玩家的進度會同步顯示。</p></div><span class="tag">多人共用地圖</span></div>
+   <div class="mine-layer-tabs">${miningLayers.map(l=>`<button class="mine-layer-tab ${l.layer===activeMiningLayer?"active":""}" data-mine-layer-tab="${l.layer}" ${hits<l.unlock?"disabled":""}>${l.layer}F ${l.name}${hits<l.unlock?" 🔒":""}</button>`).join("")}</div>
+   <div class="mine-map-title"><strong>${layer.name}</strong><span>⛏️ <span id="mining-map-total">${fmt(hits)}</span> 次總挖掘</span></div>
+   <div id="mining-map">${miningMapMarkup(tilesRes.data||[],activeMiningLayer,hits,mapsRes.data?.reset_at)}</div>
+   <div class="mine-map-legend"><span><i class="legend-rock"></i>未挖掘</span><span><i class="legend-dug"></i>已挖開</span><span>💎 鑽石格</span><span>✨ 寶石格</span></div>
+   <p class="mine-note">普通石塊挖開可獲得鑽石；特殊鑽石格獎勵更多，稀有寶石格可直接獲得寶石。整層 80 格挖完後，45 秒後生成新地圖。</p>
+  </section>
+  <section class="panel"><div class="section-head"><div><h2>🏆 挖掘貢獻排行榜</h2><p>依累積挖掘次數排名</p></div></div><div class="list mining-leaderboard">${leaderboard.map((p,i)=>`<div class="record"><div><strong>${i+1}. ${esc(p.display_name||"玩家")}</strong></div><b>${fmt(p.total_hits)} 次</b></div>`).join("")||'<div class="empty">目前還沒有挖掘紀錄</div>'}</div></section>
+  <section class="panel"><div class="section-head"><div><h2>🎒 我的挖掘寵物</h2><p>每隻寵物獨立累積收益，領取時一次結算</p></div></div><div class="mining-pets">${rows.map(p=>`<article class="mining-pet tail-${p.tail}"><div class="mining-pet-icon">${"🦊".repeat(Math.min(p.tail,3))}</div><div><strong>${["","一尾","二尾","三尾","四尾","五尾","六尾","七尾","八尾","九尾"][p.tail]}</strong><p>每日 +💎 ${fmt(p.daily_income)}</p><small>已累積 ${dayDiff(p.last_collected_date,today)} 天</small></div></article>`).join("")||'<div class="empty">目前還沒有挖掘寵物，先孵化一顆狩獵蛋吧！</div>'}</div></section>
+ </div>`);
+ if(!miningRealtimeChannel){
+  miningRealtimeChannel=supabase.channel("shared-mining-map")
+   .on("postgres_changes",{event:"*",schema:"public",table:"mining_world_tiles"},()=>refreshMiningWorld())
+   .on("postgres_changes",{event:"*",schema:"public",table:"mining_world_maps"},()=>refreshMiningWorld())
+   .on("postgres_changes",{event:"*",schema:"public",table:"mining_world_stats",filter:"user_id=eq."+state.user.id},()=>refreshMiningWorld())
+   .subscribe();
+ }
+ if(!miningRefreshTimer)miningRefreshTimer=setInterval(refreshMiningWorld,8000);
 }
 async function inventoryPage(){
   const {data:items,error}=await supabase.from("shop_inventory").select("id,product_name,purchased_at,used_at").eq("user_id",state.user.id).order("purchased_at",{ascending:false}).limit(200);
@@ -409,7 +426,8 @@ document.addEventListener("click",async e=>{
   const pg=e.target.closest("[data-page]");if(pg){state.page=pg.dataset.page;render();return}
   const buyMining=e.target.closest("#buy-mining-egg");if(buyMining){if(!confirm("確定花費 200 鑽石孵化狩獵蛋？"))return;buyMining.disabled=true;try{const {data,error}=await supabase.rpc("buy_mining_egg");if(error)throw error;toast("孵化成功！獲得 "+["","一尾","二尾","三尾","四尾","五尾","六尾","七尾","八尾","九尾"][data.tail]+"，每日 +"+data.daily_income+" 鑽石");await loadApp();state.page="mining";await miningPage()}catch(error){toast(error.message||"孵化失敗");buyMining.disabled=false}return}
   const collectMining=e.target.closest("#collect-mining");if(collectMining){collectMining.disabled=true;try{const {data,error}=await supabase.rpc("collect_mining_income");if(error)throw error;toast("領取成功！獲得 "+fmt(data.collected)+" 鑽石");await loadApp();state.page="mining";await miningPage()}catch(error){toast(error.message||"領取失敗");collectMining.disabled=false}return}
-  const mineNode=e.target.closest("[data-mine-layer]");if(mineNode){mineNode.disabled=true;try{const {data,error}=await supabase.rpc("mine_shared_node",{p_layer:Number(mineNode.dataset.mineLayer)});if(error)throw error;state.profile.score=Number(state.profile.score||0)+Number(data.diamond_reward||0);toast("挖掘成功！獲得 💎 "+data.diamond_reward+(data.gem_reward?"，並獲得 ✨ 1 顆寶石":""));await miningPage()}catch(error){toast(error.message||"挖掘失敗");mineNode.disabled=false}return}
+  const layerTab=e.target.closest("[data-mine-layer-tab]");if(layerTab){activeMiningLayer=Number(layerTab.dataset.mineLayerTab);await miningPage();return}
+  const mineTile=e.target.closest("[data-mine-tile]");if(mineTile){mineTile.disabled=true;try{const {data,error}=await supabase.rpc("mine_shared_tile",{p_layer:Number(mineTile.dataset.layer),p_x:Number(mineTile.dataset.x),p_y:Number(mineTile.dataset.y)});if(error)throw error;if(data.diamond_reward||data.gem_reward){toast("挖掘完成！"+(data.diamond_reward?"獲得 💎 "+data.diamond_reward:"")+(data.gem_reward?" ＋ ✨ 寶石 ×1":""))}else{toast("挖掘中…")}await refreshMiningWorld()}catch(error){toast(error.message||"挖掘失敗");mineTile.disabled=false}return}
 
   const copy=e.target.closest("[data-copy]");if(copy){await navigator.clipboard.writeText(copy.dataset.copy);toast("已複製");return}
   const inventory=e.target.closest("[data-inventory-id]");if(inventory){const {data,error}=await supabase.from("shop_inventory").select("id,product_name,used_at").eq("id",inventory.dataset.inventoryId).eq("user_id",state.user.id).single();if(error||data?.used_at){toast("這件道具目前無法使用");return}showInventoryModal(data.id,data.product_name);return}
