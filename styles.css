@@ -80,3 +80,24 @@
 .checkin-day.is-pending{background:#201e2d;border-color:#373249}
 
 .checkin-day .checkin-reward{font-size:17px;font-weight:700;color:#d8ceff;line-height:1.35;margin:3px 0}
+
+
+/* Mining base */
+.mining-container{max-width:900px}
+.mining-hero{padding:24px;border:1px solid #554a78;border-radius:20px;background:linear-gradient(130deg,#30294b,#1c1a2d 70%,#29213c);margin-bottom:16px}
+.mining-hero h1{font-size:25px;margin:7px 0}.mining-hero>p{font-size:12px;color:#b4aec9;margin:0}
+.mining-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:20px 0 14px}
+.mining-stats>div{padding:12px;border-radius:12px;background:#171525;border:1px solid #ffffff12;min-width:0}
+.mining-stats small{display:block;color:#aaa4bf;font-size:10px}.mining-stats strong{display:block;font-size:16px;margin-top:5px;overflow-wrap:anywhere}
+.mining-collect{width:100%}
+.mining-egg{display:flex;align-items:center;gap:18px;padding:19px;background:linear-gradient(120deg,#29233e,#1b1929)}
+.mining-egg-art{width:100px;height:100px;flex:none;border-radius:20px;background:radial-gradient(circle,#7864b8,#302747 70%);display:grid;place-items:center;font-size:55px}
+.mining-egg-info{min-width:0}.mining-egg-info h2{font-size:18px;margin:8px 0 4px}.mining-egg-info p{font-size:12px;color:#aaa4bf;margin:0 0 8px}.mining-price{font-weight:800;color:#e0d5ff;margin-bottom:9px}
+.mining-pets{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.mining-pet{display:flex;align-items:center;gap:12px;padding:13px;border-radius:14px;border:1px solid #403957;background:#211e30}
+.mining-pet-icon{width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:13px;background:#302a49;font-size:24px;overflow:hidden}
+.mining-pet strong{font-size:14px}.mining-pet p{margin:3px 0;color:#d7caff;font-size:12px}.mining-pet small{color:#9891ad;font-size:10px}
+.mining-odds{display:grid;gap:7px}
+.mining-odds-row{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;align-items:center;padding:10px 12px;border-radius:10px;background:#211e30;font-size:12px}
+.mining-odds-row span:nth-child(2){color:#aaa4bf}.mining-odds-row strong{text-align:right;color:#d7caff}
+@media(max-width:520px){.mining-hero{padding:18px}.mining-stats{gap:6px}.mining-stats>div{padding:9px}.mining-stats strong{font-size:13px}.mining-egg{align-items:flex-start;gap:12px;padding:14px}.mining-egg-art{width:72px;height:72px;font-size:40px;border-radius:15px}.mining-pets{grid-template-columns:repeat(2,minmax(0,1fr))}.mining-pet{padding:10px;gap:8px}.mining-pet-icon{width:39px;height:39px;font-size:20px}.mining-odds-row{grid-template-columns:.8fr .8fr 1.4fr;padding:9px;font-size:11px}}
