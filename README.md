@@ -1,33 +1,42 @@
-# LINE 社群遊戲
+# LINE 社群遊戲中心
 
-手機優先的社群活動網站，使用 GitHub Pages + Supabase。
+手機優先的 LINE 社群活動網站，使用 GitHub Pages + Supabase。
 
-## 目前功能
-- 電子郵件註冊、登入、登出
-- 玩家代幣與抽獎次數顯示
-- 商店購買抽獎次數
-- 抽獎池列表與資料庫 RPC 抽獎
-- 每日／每週任務與獎勵領取
-- 個人購買、抽獎紀錄
-- 前 10 名代幣排行榜
-- 管理員商品價格、抽獎池、獎品、任務、玩家代幣與任務進度管理
+## 玩家功能
+- 首次建立帳號時輸入社群暱稱，由伺服器產生唯一的 6 碼英數玩家 ID。
+- 跨裝置登入需輸入玩家 ID 與建立帳號時顯示的恢復密碼；恢復密碼只顯示一次，請自行妥善保存。
+- 查看社群公告。
+- 查看每日／每週任務與個人完成進度。
+- 領取已完成任務的積分。
+- 查看積分排行榜前 10 名。
+- 查看社群提供的項目資訊。
+
+## 管理員功能
+- 使用管理員原有的電子郵件與密碼登入。
+- 管理員身份由資料庫中的 `profiles.role = 'admin'` 控制；一般玩家不能自行升級權限。
+- 發布／下架公告。
+- 建立每日／每週任務。
+- 查看玩家清單及複製玩家 UUID。
+- 手動更新玩家任務進度。
+
+管理員固定顯示 ID 為 `110403`，此 ID 不會分配給一般玩家。管理員仍須通過獨立的管理員登入驗證。
+
+## 帳號安全
+- 前端只使用 Supabase publishable key。
+- Service Role Key 僅能存放於 Supabase Edge Function 的伺服器環境，禁止放入前端或 GitHub。
+- 玩家 ID 不是登入密碼；跨裝置登入必須同時提供恢復密碼。
+- 請勿把恢復密碼分享給其他人。
 
 ## Supabase
-前端只使用公開 publishable key。不可將 service_role / secret key 放進前端或 GitHub。
-Supabase project ref: `xpetopmtaloqxjrhjvpw`
+Project ref: `xpetopmtaloqxjrhjvpw`
+
+建立玩家帳號使用已部署的 `create-player` Edge Function。新帳號由伺服器建立，並透過資料庫 trigger 建立玩家資料。
 
 ## 啟用 GitHub Pages
 1. Repository → Settings → Pages。
 2. Build and deployment 選擇 Deploy from a branch。
-3. Branch 選 `main`，資料夾選 `/(root))，按 Save。
-4. 等待部署後網址為 `https://hermes0403.github.io/line-community-game/`。
-
-## 管理員帳號
-註冊後預設都是一般玩家。需由專案擁有者在 Supabase SQL Editor 手動授權指定 user_id：
-```sql
-update public.profiles set role = 'admin' where user_id = '使用者 UUID';
-```
-不可把管理員升權功能開放給一般玩家。
+3. Branch 選 `main`，資料夾選 `/(root)`，按 Save。
+4. 部署網址：`https://hermes0403.github.io/line-community-game/`。
 
 ## 注意
-抽獎池與任務目前需管理員建立後玩家才會看到。任務進度目前由管理員手動更新；LINE 群組指令及 LINE Messaging API 尚未串接。
+任務進度目前由管理員手動更新；LINE 群組指令及 LINE Messaging API 尚未串接。
