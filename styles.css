@@ -22,3 +22,26 @@
 .member-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
 .member-actions .btn{white-space:nowrap}
 @media(max-width:600px){.admin-focus{padding:13px}.admin-title{align-items:flex-start}.admin-title .admin-badge{flex:none}.admin-subsection{padding:11px}.member-record{align-items:flex-start;flex-direction:column}.member-actions{width:100%;justify-content:flex-start}.member-actions .btn{flex:1}}
+
+/* Admin dashboard layout refresh */
+.admin-container{max-width:1120px}
+.admin-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px 26px;margin:4px 0 22px;border:1px solid #665b91;border-radius:20px;background:linear-gradient(120deg,#30294b,#1c1a2c 75%);box-shadow:0 12px 32px #0003}
+.admin-hero h1{font-size:25px;margin:5px 0}.admin-hero p{font-size:12px;color:#b4aec9;margin:0}.admin-hero>.admin-badge{padding:8px 12px;font-size:11px}
+.admin-dashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.admin-dashboard>.admin-section{margin:0;min-width:0}
+.admin-dashboard>.admin-wide{grid-column:1/-1}
+.admin-card{padding:19px;background:#1c1a2a;border:1px solid #39334f;box-shadow:0 7px 22px #0002}
+.admin-card-head{display:flex;align-items:center;gap:12px;margin-bottom:17px;padding-bottom:13px;border-bottom:1px solid #ffffff12}
+.admin-card-head h3{margin:0 0 3px;font-size:15px;color:#f0edff}
+.admin-card-head p{margin:0;color:#918ba8;font-size:11px}
+.admin-icon{width:39px;height:39px;display:grid;place-items:center;flex:none;border-radius:12px;background:#302a49;font-size:19px}
+.admin-card .form>.btn{width:100%;margin-top:3px}
+.admin-progress-form{display:grid;grid-template-columns:1.1fr 1.5fr .7fr auto;align-items:end;gap:12px}
+.admin-progress-form .btn{white-space:nowrap}
+.admin-member-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.5fr);gap:14px;margin-top:18px}
+.admin-member-grid .admin-subsection{margin:0;min-width:0}
+.admin-focus{padding:20px;border-color:#7766c6;background:linear-gradient(145deg,#292342,#1a1828)}
+.admin-focus .admin-title{padding-bottom:14px}
+.admin-announcement-list .record{align-items:center}
+@media(max-width:760px){.admin-dashboard{grid-template-columns:1fr}.admin-dashboard>.admin-wide{grid-column:auto}.admin-progress-form{grid-template-columns:1fr 1fr}.admin-progress-form .btn{grid-column:1/-1}.admin-member-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.admin-container{padding-left:12px;padding-right:12px}.admin-hero{padding:19px 17px}.admin-hero h1{font-size:21px}.admin-card{padding:15px}.admin-progress-form{grid-template-columns:1fr}.admin-progress-form .btn{grid-column:auto}.admin-focus{padding:14px}}
