@@ -119,10 +119,10 @@ document.addEventListener("submit",async e=>{
       if(state.authMode==="create"){
         const nickname=String(v.nickname||"").trim();if(!nickname)throw new Error("請輸入社群名字");
         const creds=await createPlayer(nickname);
+        state.newCredentials=creds;
         const email="player-"+creds.account_id.toLowerCase()+"@example.com";
         const {error}=await supabase.auth.signInWithPassword({email,password:creds.recovery_code});
-        if(error)throw error;
-        state.newCredentials=creds;
+        if(error){state.newCredentials=null;throw error;}
       }else if(state.authMode==="login"){
         const id=String(v.account_id||"").trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(id))throw new Error("玩家 ID 必須是 6 碼英數字");
         const {error}=await supabase.auth.signInWithPassword({email:"player-"+id.toLowerCase()+"@example.com",password:v.recovery_code});
