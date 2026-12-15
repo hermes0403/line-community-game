@@ -95,7 +95,7 @@ async function tasksPage(){
 async function rankPage(){
   const {data,error}=await supabase.from("profiles").select("display_name,score,account_id").order("score",{ascending:false}).limit(10);
   if(error){shell('<div class="empty">排行榜讀取失敗：'+esc(error.message)+'</div>');return}
-  shell(`<div class="container"><div class="section-head"><div><h2>🏆 鑽石排行榜</h2><p>目前積分前 10 名</p></div></div><div class="list">${(data||[]).map((p,i)=>`<div class="record"><div class="row" style="justify-content:flex-start"><span class="tag">#${i+1}</span><strong>${esc(p.display_name)}</strong></div><strong>💎 ${fmt(p.score)}</strong></div>`).join("")||'<div class="empty">暫無排行榜資料</div>'}</div></div>`);
+  shell(`<div class="container"><div class="section-head"><div><h2>🏆 鑽石排行榜</h2><p>目前鑽石前 10 名</p></div></div><div class="list">${(data||[]).map((p,i)=>`<div class="record"><div class="row" style="justify-content:flex-start"><span class="tag">#${i+1}</span><strong>${esc(p.display_name)}</strong></div><strong>💎 ${fmt(p.score)}</strong></div>`).join("")||'<div class="empty">暫無排行榜資料</div>'}</div></div>`);
 }
 function adminPage(){
   if(!isAdmin()){state.page="home";home();return}
