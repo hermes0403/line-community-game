@@ -314,7 +314,7 @@ async function startPresenceHeartbeat(){
   if(presenceHeartbeatTimer)clearInterval(presenceHeartbeatTimer);
   const beat=async()=>{
     if(!state.user||!state.profile||state.profile.approval_status!=="approved")return;
-    const {error}=await supabase.from("player_presence").upsert({user_id:state.user.id,last_seen:new Date().toISOString()},{onConflict:"user_id"});
+    const {error}=await supabase.rpc("update_player_presence");
     if(error)console.warn("在線狀態更新失敗：",error.message);
   };
   await beat();
@@ -323,24 +323,19 @@ async function startPresenceHeartbeat(){
 async function loadAdminPresence(){
   const box=$("#admin-online-list"),count=$("#admin-online-count");
   if(!box||!isAdmin())return;
-  const cutoff=new Date(Date.now()-90000).toISOString();
-  const {data:presence,error}=await supabase.from("player_presence").select("user_id,last_seen").gte("last_seen",cutoff).order("last_seen",{ascending:false}).limit(200);
+  const {data:rows,error}=await supabase.rpc("admin_list_online_players");
   if(error){box.innerHTML='<p class="error">在線狀況讀取失敗：'+esc(error.message)+'</p>';if(count)count.textContent="讀取失敗";return}
-  const rows=presence||[];
-  if(count)count.textContent="在線 "+rows.length+" 人";
-  if(!rows.length){box.innerHTML='<div class="empty">目前沒有在線玩家</div>';return}
-  const ids=rows.map(x=>x.user_id);
-  const {data:players,error:playerError}=await supabase.from("profiles").select("user_id,display_name").in("user_id",ids);
-  if(playerError){box.innerHTML='<p class="error">'+esc(playerError.message)+'</p>';return}
-  const names=new Map((players||[]).map(p=>[p.user_id,p.display_name]));
-  box.innerHTML=rows.map(x=>{
+  const online=rows||[];
+  if(count)count.textContent="在線 "+online.length+" 人";
+  if(!online.length){box.innerHTML='<div class="empty">目前沒有在線玩家</div>';return}
+  box.innerHTML=online.map(x=>{
     const seconds=Math.max(0,Math.floor((Date.now()-Date.parse(x.last_seen))/1000));
-    return '<div class="record online-record"><div><strong><span class="online-dot"></span>'+esc(names.get(x.user_id)||"未知玩家")+'</strong><p>最近活動：'+(seconds<5?"剛剛":seconds+" 秒前")+'</p></div><span class="tag online-tag">在線</span></div>';
+    return '<div class="record online-record"><div><strong><span class="online-dot"></span>'+esc(x.display_name||"未知玩家")+'</strong><p>最近活動：'+(seconds<5?"剛剛":seconds+" 秒前")+'</p></div><span class="tag online-tag">在線</span></div>';
   }).join("");
 }
 async function loadAdminRewardLogs(){
   const box=$("#admin-reward-log");if(!box||!isAdmin())return;
-  const {data:logs,error}=await supabase.from("admin_reward_logs").select("id,user_id,reward_type,amount,description,created_at").order("created_at",{ascending:false}).limit(30);
+  const {data:logs,error}=await supabase.rpc("admin_get_reward_logs");
   if(error){box.innerHTML='<p class="error">發放紀錄讀取失敗：'+esc(error.message)+'</p>';return}
   if(!logs?.length){box.innerHTML='<p class="hint">目前還沒有發放紀錄。</p>';return}
   const ids=[...new Set(logs.map(x=>x.user_id))];
