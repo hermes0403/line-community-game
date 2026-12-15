@@ -41,12 +41,13 @@ async function boot(){
 async function loadApp(){
   if(state.loading)return;state.loading=true;
   try{
-    const {data:profile,error}=await supabase.from("profiles").select("user_id,display_name,role,account_id,score").eq("user_id",state.user.id).maybeSingle();
+    const {data:profile,error}=await supabase.from("profiles").select("user_id,display_name,role,account_id,score,approval_status").eq("user_id",state.user.id).maybeSingle();
     if(error||!profile){shell('<div class="empty">讀取玩家資料失敗：'+esc(error?.message||"找不到玩家資料")+'</div>');return}
     state.profile=profile;
     if(profile.approval_status==="pending"){
       $("#bottom-nav").hidden=true;$("#account-area").innerHTML="";
       shell('<div class="auth-wrap"><div class="auth-card"><div class="eyebrow">JOIN REQUEST</div><h1>申請已送出</h1><p>你的加入申請正在等待管理員審核，通過後即可使用帳號登入。</p><button class="btn" id="logout">返回登入頁</button></div></div>');
+      if(state.newCredentials){showCredentials(state.newCredentials);state.newCredentials=null}
       return;
     }
     if(profile.approval_status==="rejected"){
