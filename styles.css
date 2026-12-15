@@ -60,3 +60,13 @@
 .shop-admin-record{align-items:center;gap:12px}
 .shop-admin-record p{font-size:12px;color:#aaa4bb;margin:5px 0 0}
 @media(max-width:480px){.shop-grid{grid-template-columns:1fr}.shop-admin-record{align-items:flex-start;flex-direction:column}.shop-admin-record .member-actions{width:100%;flex-wrap:wrap}}
+
+/* Player inventory */
+.inventory-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
+.inventory-item{aspect-ratio:1/1;min-width:0;border:1px solid var(--line,#dfe3ea);border-radius:14px;background:var(--card,#fff);padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:inherit;cursor:pointer;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.inventory-item strong{font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.inventory-item small{font-size:11px;color:var(--muted,#778)}
+.inventory-emoji{font-size:27px}
+.inventory-stat{align-items:flex-start}
+.inventory-stat .tag{white-space:nowrap}
+@media(max-width:480px){.inventory-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.inventory-item{padding:7px}}
