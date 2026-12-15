@@ -4,7 +4,7 @@ const SUPABASE_URL = "https://xpetopmtaloqxjrhjvpw.supabase.co";
 const SUPABASE_KEY = "sb_publishable_mx_nm8bUTJvUbC8AyScqSQ_wDKANUxF";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (s) => document.querySelector(s);
-const state = { user:null, profile:null, page:"home", tasks:[], announcements:[], products:[], authMode:"create", newCredentials:null, loading:false };
+const state = { user:null, profile:null, page:"home", tasks:[], announcements:[], products:[], adminPlayers:[], authMode:"create", newCredentials:null, loading:false };
 const esc = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = n => Number(n||0).toLocaleString("zh-TW");
 function toast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
@@ -45,14 +45,15 @@ async function loadApp(){
     if(error||!profile){shell('<div class="empty">讀取玩家資料失敗：'+esc(error?.message||"找不到玩家資料")+'</div>');return}
     state.profile=profile;
     if(profile.approval_status==="pending"){
+      state.tasks=[];state.announcements=[];state.products=[];state.page="home";
       $("#bottom-nav").hidden=true;$("#account-area").innerHTML="";
-      shell('<div class="auth-wrap"><div class="auth-card"><div class="eyebrow">JOIN REQUEST</div><h1>申請已送出</h1><p>你的加入申請正在等待管理員審核，通過後即可使用帳號登入。</p><button class="btn" id="logout">返回登入頁</button></div></div>');
+      shell('<div class="auth-wrap"><div class="auth-card"><div class="eyebrow">JOIN REQUEST</div><h1>申請已送出</h1><p>你的加入申請正在等待管理員審核。審核通過前，任務、鑽石排行榜、商城及社群公告都不會開放。</p><button class="btn" id="logout">返回登入頁</button></div></div>');
       if(state.newCredentials){showCredentials(state.newCredentials);state.newCredentials=null}
       return;
     }
     if(profile.approval_status==="rejected"){
       $("#bottom-nav").hidden=true;$("#account-area").innerHTML="";
-      shell('<div class="auth-wrap"><div class="auth-card"><div class="eyebrow">JOIN REQUEST</div><h1>申請未通過</h1><p>目前無法使用此帳號登入，請聯絡社群管理員。</p><button class="btn" id="logout">返回登入頁</button></div></div>');
+      shell('<div class="auth-wrap"><div class="auth-card"><div class="eyebrow">JOIN REQUEST</div><h1>申請未通過</h1><p>目前無法使用此帳號，任務、鑽石排行榜、商城及社群公告皆無法查看。請聯絡社群管理員。</p><button class="btn" id="logout">返回登入頁</button></div></div>');
       return;
     }
     const [tasks,announcements,products]=await Promise.all([
@@ -115,7 +116,7 @@ function adminPage(){
   <div class="admin-dashboard">
     <section class="admin-section admin-card"><div class="admin-card-head"><span class="admin-icon">📢</span><div><h3>發布公告</h3><p>向所有玩家發布最新消息</p></div></div><form id="announcement-form" class="form"><div class="field"><label>公告標題</label><input name="title" maxlength="80" required placeholder="輸入公告標題"></div><div class="field"><label>公告內容</label><textarea name="body" required placeholder="輸入公告內容"></textarea></div><button class="btn">發布公告</button></form></section>
     <section class="admin-section admin-card"><div class="admin-card-head"><span class="admin-icon">☑️</span><div><h3>建立任務</h3><p>設定玩家可完成的每日或每週任務</p></div></div><form id="task-form" class="form"><div class="field"><label>任務名稱</label><input name="name" required placeholder="輸入任務名稱"></div><div class="field"><label>任務週期</label><select name="period"><option value="daily">每日</option><option value="weekly">每週</option></select></div><div class="field"><label>任務說明</label><input name="description" placeholder="簡短說明任務內容"></div><div class="form two"><div class="field"><label>鑽石獎勵 💎</label><input name="reward_points" type="number" min="0" value="10"></div><div class="field"><label>完成目標次數</label><input name="target_count" type="number" min="1" value="1"></div></div><button class="btn">建立任務</button></form></section>
-    <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">🧩</span><div><h3>手動更新任務進度</h3><p>指定玩家並調整任務完成次數</p></div></div><form id="progress-form" class="form admin-progress-form"><div class="field"><label>任務</label><select name="task_id">${state.tasks.map(t=>'<option value="'+t.id+'">'+esc(t.name)+'</option>').join("")}</select></div><div class="field"><label>玩家 User ID</label><input name="user_id" required placeholder="從玩家清單複製 UUID"></div><div class="field"><label>目前進度</label><input name="progress" type="number" min="0" required></div><button class="btn">更新進度</button></form></section>
+    <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">🧩</span><div><h3>手動更新任務進度</h3><p>指定玩家並調整任務完成次數</p></div></div><form id="progress-form" class="form admin-progress-form"><div class="field"><label>選擇玩家</label><select name="user_id" required><option value="">請選擇已通過審核的玩家</option></select></div><div class="field"><label>選擇任務</label><select name="task_id" required>${state.tasks.map(t=>'<option value="'+t.id+'">'+esc(t.name)+'（獎勵 💎 '+fmt(t.reward_points)+'）</option>').join("")}</select></div><button class="btn" type="submit">標記完成並發放鑽石</button></form></section>
     <section class="admin-section admin-focus admin-wide"><div class="admin-title"><div><span class="eyebrow">MEMBER CONTROL</span><h3>👥 玩家管理中心</h3><p>審核新加入申請、管理現有玩家帳號</p></div><span class="admin-badge">管理員專用</span></div><div class="admin-member-grid"><div class="admin-subsection"><h4>🕒 待審核加入申請</h4><div id="pending-player-list" class="list">讀取中…</div></div><div class="admin-subsection"><h4>👥 全部玩家帳號</h4><div id="player-list" class="list">讀取中…</div></div></div></section>
     <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">💎</span><div><h3>鑽石商城管理</h3><p>新增商品、調整價格與庫存、管理上架狀態</p></div></div><form id="shop-product-form" class="form"><input type="hidden" name="product_id"><div class="form two"><div class="field"><label>商品名稱</label><input name="name" maxlength="80" required placeholder="輸入商品名稱"></div><div class="field"><label>鑽石價格</label><input name="price" type="number" min="0" step="1" required value="10"></div></div><div class="field"><label>商品說明</label><textarea name="description" maxlength="500" placeholder="說明商品內容"></textarea></div><div class="field"><label>庫存（留空代表不限量）</label><input name="stock" type="number" min="0" step="1" placeholder="例如 20"></div><button class="btn" type="submit">新增商品</button><button class="btn secondary" type="button" id="shop-product-cancel" hidden>取消編輯</button></form><div id="admin-shop-list" class="list" style="margin-top:16px">讀取中…</div></section>
     <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">🗂️</span><div><h3>已發布公告</h3><p>管理目前顯示中的公告</p></div></div><div class="list admin-announcement-list">${state.announcements.map(a=>'<div class="record"><div><strong>'+esc(a.title)+'</strong><p>'+esc(a.body)+'</p></div><button class="btn secondary" data-hide-announcement="'+a.id+'">下架</button></div>').join("")||'<p class="hint">目前沒有公告</p>'}</div></section>
@@ -133,7 +134,7 @@ async function loadAdminPlayers(){
   const box=$("#player-list"),pendingBox=$("#pending-player-list");if(!box||!pendingBox)return;
   const {data,error}=await supabase.from("profiles").select("user_id,display_name,account_id,score,role,approval_status").order("created_at",{ascending:false}).limit(200);
   if(error){box.innerHTML='<p class="error">'+esc(error.message)+'</p>';pendingBox.innerHTML="無法讀取";return}
-  const rows=data||[],pending=rows.filter(p=>p.role!=="admin"&&p.approval_status==="pending");
+  const rows=data||[],pending=rows.filter(p=>p.role!=="admin"&&p.approval_status==="pending");state.adminPlayers=rows.filter(p=>p.role==="player"&&p.approval_status==="approved");const progressPlayer=$("#progress-form select[name=user_id]");if(progressPlayer){const current=progressPlayer.value;progressPlayer.innerHTML='<option value="">請選擇已通過審核的玩家</option>'+state.adminPlayers.map(p=>'<option value="'+esc(p.user_id)+'">'+esc(p.display_name)+'（💎 '+fmt(p.score)+'）</option>').join("");if(state.adminPlayers.some(p=>p.user_id===current))progressPlayer.value=current;}
   pendingBox.innerHTML=pending.map(p=>`<div class="record member-record"><div><strong>${esc(p.display_name)}</strong><p>ID：${esc(p.account_id||"未設定")} · 申請審核中</p></div><div class="member-actions"><button class="btn" data-approve-player="${esc(p.user_id)}">批准加入</button><button class="btn secondary" data-reject-player="${esc(p.user_id)}">拒絕</button></div></div>`).join("")||'<p class="hint">目前沒有待審核申請。</p>';
   box.innerHTML=rows.filter(p=>p.role!=="admin").map(p=>`<div class="record member-record"><div><strong>${esc(p.display_name)}</strong><p>ID：${esc(p.account_id||"未設定")} · 💎 ${fmt(p.score)} · ${p.approval_status==="approved"?"已通過":p.approval_status==="rejected"?"未通過":"待審核"}</p></div><div class="member-actions"><button class="btn secondary" data-copy="${esc(p.user_id)}">複製 UUID</button><button class="btn danger" data-delete-player="${esc(p.user_id)}" data-player-name="${esc(p.display_name)}">刪除帳號</button></div></div>`).join("")||'<p class="hint">目前沒有玩家資料。</p>';
 }
@@ -199,7 +200,7 @@ document.addEventListener("submit",async e=>{
     e.preventDefault();const v=formObj(f);const {error}=await supabase.from("tasks").insert({name:v.name.trim(),description:v.description,period:v.period,reward_points:Number(v.reward_points),target_count:Number(v.target_count),task_type:"manual"});toast(error?.message||"任務已建立");await loadApp();state.page="admin";adminPage();return;
   }
   if(f.id==="progress-form"&&isAdmin()){
-    e.preventDefault();const v=formObj(f);const {error}=await supabase.rpc("admin_set_task_progress",{p_task_id:v.task_id,p_user_id:v.user_id,p_progress:Number(v.progress)});toast(error?.message||"任務進度已更新");return;
+    e.preventDefault();const v=formObj(f);if(!v.user_id||!v.task_id){toast("請先選擇玩家與任務");return}const player=state.adminPlayers.find(p=>p.user_id===v.user_id);const task=state.tasks.find(t=>t.id===v.task_id);if(!player||!task){toast("玩家或任務資料無效，請重新整理");return}if(!confirm("確定將「"+player.display_name+"」的「"+task.name+"」標記為完成，並發放 "+fmt(task.reward_points)+" 鑽石嗎？"))return;const submit=f.querySelector('button[type="submit"]');submit.disabled=true;try{const {data,error}=await supabase.rpc("admin_complete_task_for_player",{p_task_id:v.task_id,p_user_id:v.user_id});if(error)throw error;toast(player.display_name+" 已完成任務，發放 "+fmt(data.reward_points)+" 鑽石");await loadApp();state.page="admin";}catch(error){toast(error.message||"更新失敗")}finally{submit.disabled=false}return;
   }
 });
 boot().catch(e=>shell('<div class="empty">啟動失敗：'+esc(e.message)+'</div>'));
