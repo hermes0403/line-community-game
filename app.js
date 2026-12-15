@@ -181,6 +181,7 @@ function adminPage(){
     <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">📊</span><div><h3>商城購買統計</h3><p>各商品購買人數與玩家名單（依玩家去重）</p></div></div><div id="admin-shop-stats" class="list">讀取中…</div></section>
     <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">🔔</span><div><h3>背包道具使用通知</h3><p>玩家使用道具後，這裡會留下玩家、道具及時間</p></div></div><div id="admin-item-use-log" class="list">讀取中…</div></section>
     <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">📅</span><div><h3>玩家每日簽到紀錄</h3><p>查看玩家簽到日期、累積天數及領取鑽石</p></div></div><div id="admin-daily-checkins" class="list">讀取中…</div></section>
+    <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">🏆</span><div><h3>鑽石排行榜</h3><p>僅管理員可查看目前鑽石前 10 名</p></div></div><div id="admin-diamond-leaderboard" class="list"><div class="empty">讀取中…</div></div></section>
     <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">🗂️</span><div><h3>已發布公告</h3><p>管理目前顯示中的公告</p></div></div><div class="list admin-announcement-list">${state.announcements.map(a=>'<div class="record"><div><strong>'+esc(a.title)+'</strong><p>'+esc(a.body)+'</p></div><button class="btn secondary" data-hide-announcement="'+a.id+'">下架</button></div>').join("")||'<p class="hint">目前沒有公告</p>'}</div></section>
   </div></div>`);
   loadAdminPlayers();
@@ -188,6 +189,33 @@ function adminPage(){
   loadAdminShopStats();
   loadAdminItemUses();
   loadAdminDailyCheckins();
+  loadAdminDiamondLeaderboard();
+  makeAdminSectionsCollapsible();
+}
+function makeAdminSectionsCollapsible(){
+  document.querySelectorAll(".admin-dashboard > .admin-section").forEach(section=>{
+    if(section.dataset.collapsible==="true")return;
+    const header=section.querySelector(":scope > .admin-card-head, :scope > .admin-title");
+    if(!header)return;
+    const details=document.createElement("details");
+    details.className=section.className+" admin-collapsible";
+    details.dataset.collapsible="true";
+    const summary=document.createElement("summary");
+    summary.className="admin-collapse-summary";
+    const content=document.createElement("div");
+    content.className="admin-collapse-content";
+    const clone=header.cloneNode(true);
+    summary.appendChild(clone);
+    [...section.children].forEach(child=>{if(child!==header)content.appendChild(child)});
+    details.append(summary,content);
+    section.replaceWith(details);
+  });
+}
+async function loadAdminDiamondLeaderboard(){
+  const box=$("#admin-diamond-leaderboard");if(!box||!isAdmin())return;
+  const {data,error}=await supabase.from("profiles").select("display_name,score").eq("approval_status","approved").neq("role","admin").order("score",{ascending:false}).limit(10);
+  if(error){box.innerHTML='<div class="empty">排行榜讀取失敗：'+esc(error.message)+'</div>';return}
+  box.innerHTML=(data||[]).map((p,i)=>'<div class="record admin-rank-row"><div class="row" style="justify-content:flex-start"><span class="tag">#'+(i+1)+'</span><strong>'+esc(p.display_name||"未命名玩家")+'</strong></div><strong>💎 '+fmt(p.score)+'</strong></div>').join("")||'<div class="empty">目前沒有排行榜資料</div>';
 }
 async function loadAdminDailyCheckins(){
   const target=$("#admin-daily-checkins");if(!target||!isAdmin())return;
