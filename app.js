@@ -126,7 +126,10 @@ async function shopPage(){
   ]);
   if(productError||purchaseError){shell('<div class="container"><div class="empty">商城資料讀取失敗：'+esc(productError?.message||purchaseError?.message)+'</div></div>');return}
   shell(`<div class="container"><div class="section-head"><div><h2>💎 鑽石商城</h2><p>目前餘額：💎 ${fmt(state.profile.score)}</p></div></div>
-  <div class="shop-grid">${(products||[]).map(p=>`<article class="shop-item"><div class="shop-item-icon">🎁</div><div class="shop-item-body"><strong>${esc(p.name)}</strong><p>${esc(p.description||"")}</p><div class="shop-item-meta"><b>💎 ${fmt(p.price)}</b><span>${p.stock===null?"不限庫存":p.stock>0?"剩餘 "+fmt(p.stock):"已售完"}</span></div><button class="btn" data-buy-shop="${p.id}" ${p.stock!==null&&p.stock<=0?"disabled":""}>兌換商品</button></div></article>`).join("")||'<div class="empty">商城目前沒有上架商品</div>'}</div>
+   <div class="shop-grid">
+   <article class="shop-item mining-shop-item"><div class="shop-item-icon">🥚</div><div class="shop-item-body"><strong>九尾挖掘蛋</strong><p>孵化隨機尾數的挖掘寵物，永久累積每日鑽石收益。</p><div class="shop-item-meta"><b>💎 200</b><span>不限購買次數</span></div><button class="btn" id="buy-mining-egg">購買並孵化</button></div></article>
+   ${(products||[]).map(p=>`<article class="shop-item"><div class="shop-item-icon">🎁</div><div class="shop-item-body"><strong>${esc(p.name)}</strong><p>${esc(p.description||"")}</p><div class="shop-item-meta"><b>💎 ${fmt(p.price)}</b><span>${p.stock===null?"不限庫存":p.stock>0?"剩餘 "+fmt(p.stock):"已售完"}</span></div><button class="btn" data-buy-shop="${p.id}" ${p.stock!==null&&p.stock<=0?"disabled":""}>兌換商品</button></div></article>`).join("")}
+   </div>
   <div class="section-head"><div><h2>🧾 我的購買紀錄</h2><p>最近 30 筆兌換紀錄</p></div></div>
   <div class="list">${(purchases||[]).map(p=>`<div class="record"><div><strong>${esc(p.product_name)}</strong><p class="muted">${new Date(p.created_at).toLocaleString("zh-TW")}</p></div><b>−💎 ${fmt(p.price_paid)}</b></div>`).join("")||'<div class="empty">目前沒有購買紀錄</div>'}</div></div>`);
 }
@@ -142,7 +145,6 @@ async function miningPage(){
   const odds=[["一尾","36.36%",2],["二尾","29.09%",3],["三尾","18.18%",5],["四尾","9.55%",8],["五尾","4.09%",12],["六尾","1.24%",18],["七尾","0.86%",25],["八尾","0.59%",40],["九尾","0.04%",100]];
   shell(`<div class="container mining-container">
     <section class="mining-hero"><div class="eyebrow">MINING BASE</div><h1>⛏️ 挖掘基地</h1><p>培養挖掘寵物，累積每日鑽石收益。</p><div class="mining-stats"><div><small>寵物數量</small><strong>${rows.length} 隻</strong></div><div><small>每日總收益</small><strong>💎 ${fmt(daily)}</strong></div><div><small>待領取收益</small><strong>💎 ${fmt(pending)}</strong></div></div><button class="btn mining-collect" id="collect-mining" ${pending<=0?"disabled":""}>領取挖掘收益 · 💎 ${fmt(pending)}</button></section>
-    <section class="mining-egg panel"><div class="mining-egg-art">🥚</div><div class="mining-egg-info"><span class="tag">永久收益寵物</span><h2>九尾挖掘蛋</h2><p>孵化後獲得一隻挖掘寵物，永久產生每日鑽石。</p><div class="mining-price">💎 200</div><button class="btn" id="buy-mining-egg">購買並孵化</button></div></section>
     <section class="panel"><div class="section-head"><div><h2>🎒 我的挖掘寵物</h2><p>每隻寵物獨立累積收益，領取時一次結算</p></div></div><div class="mining-pets">${rows.map(p=>`<article class="mining-pet tail-${p.tail}"><div class="mining-pet-icon">${"🦊".repeat(Math.min(p.tail,3))}</div><div><strong>${["","一尾","二尾","三尾","四尾","五尾","六尾","七尾","八尾","九尾"][p.tail]}</strong><p>每日 +💎 ${fmt(p.daily_income)}</p><small>已累積 ${dayDiff(p.last_collected_date,today)} 天</small></div></article>`).join("")||'<div class="empty">目前還沒有挖掘寵物，先孵化一顆九尾挖掘蛋吧！</div>'}</div></section>
     <section class="panel"><div class="section-head"><div><h2>🥚 九尾蛋機率與收益</h2><p>每顆蛋固定 200 鑽石</p></div></div><div class="mining-odds">${odds.map((o,i)=>`<div class="mining-odds-row"><span>${o[0]}</span><span>${o[1]}</span><strong>每日 💎 ${o[2]}</strong></div>`).join("")}</div><p class="hint">收益依台灣時間每日累積；孵化當天不計收益，隔日起開始累積。未領取的收益會保留。</p></section>
   </div>`);
@@ -189,7 +191,9 @@ function adminPage(){
   makeAdminSectionsCollapsible();
 }
 function makeAdminSectionsCollapsible(){
-  document.querySelectorAll(".admin-dashboard > .admin-section").forEach(section=>{
+  const dashboard=document.querySelector(".admin-dashboard");
+  if(!dashboard)return;
+  dashboard.querySelectorAll(":scope > .admin-section").forEach(section=>{
     if(section.dataset.collapsible==="true")return;
     const header=section.querySelector(":scope > .admin-card-head, :scope > .admin-title");
     if(!header)return;
@@ -200,11 +204,56 @@ function makeAdminSectionsCollapsible(){
     summary.className="admin-collapse-summary";
     const content=document.createElement("div");
     content.className="admin-collapse-content";
-    const clone=header.cloneNode(true);
-    summary.appendChild(clone);
+    summary.appendChild(header.cloneNode(true));
     [...section.children].forEach(child=>{if(child!==header)content.appendChild(child)});
     details.append(summary,content);
     section.replaceWith(details);
+  });
+  if(dashboard.dataset.grouped==="true")return;
+  const groups=[
+    {id:"community",label:"📢 社群與任務",desc:"公告發布、任務建立與進度調整",selectors:["#announcement-form","#task-form","#progress-form",".admin-announcement-list"]},
+    {id:"players",label:"👥 玩家管理",desc:"審核申請、查看與管理玩家帳號",selectors:["#pending-player-list","#player-list"]},
+    {id:"shop",label:"💎 商城管理",desc:"商品設定、購買統計與道具使用紀錄",selectors:["#shop-product-form","#admin-shop-stats","#admin-item-use-log"]},
+    {id:"records",label:"📊 紀錄與排行榜",desc:"每日簽到紀錄、鑽石前 10 名",selectors:["#admin-daily-checkins","#admin-diamond-leaderboard"]}
+  ];
+  const tabs=document.createElement("div");
+  tabs.className="admin-tabs";
+  tabs.setAttribute("role","tablist");
+  const panels=new Map();
+  groups.forEach((group,index)=>{
+    const panel=document.createElement("section");
+    panel.className="admin-tab-panel";
+    panel.dataset.adminPanel=group.id;
+    panel.hidden=index!==0;
+    panel.innerHTML='<div class="admin-group-intro"><strong>'+group.label+'</strong><span>'+group.desc+'</span></div>';
+    group.selectors.forEach(selector=>{
+      const target=dashboard.querySelector(selector);
+      const section=target?.closest(".admin-collapsible");
+      if(section&&section.parentElement===dashboard)panel.appendChild(section);
+    });
+    panels.set(group.id,panel);
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="admin-tab"+(index===0?" active":"");
+    button.dataset.adminTab=group.id;
+    button.setAttribute("role","tab");
+    button.setAttribute("aria-selected",index===0?"true":"false");
+    button.textContent=group.label;
+    tabs.appendChild(button);
+  });
+  dashboard.before(tabs);
+  panels.forEach(panel=>dashboard.appendChild(panel));
+  dashboard.classList.add("admin-dashboard-grouped");
+  dashboard.dataset.grouped="true";
+  tabs.addEventListener("click",event=>{
+    const button=event.target.closest("[data-admin-tab]");
+    if(!button)return;
+    tabs.querySelectorAll(".admin-tab").forEach(tab=>{
+      const active=tab===button;
+      tab.classList.toggle("active",active);
+      tab.setAttribute("aria-selected",active?"true":"false");
+    });
+    panels.forEach((panel,id)=>{panel.hidden=id!==button.dataset.adminTab});
   });
 }
 async function loadAdminDiamondLeaderboard(){
