@@ -81,7 +81,7 @@ function home(){
   <div class="stats"><div class="stat"><span>累積鑽石</span><strong>💎 ${fmt(state.profile.score)}</strong></div><div class="stat"><span>玩家身份</span><strong style="font-size:17px">${isAdmin()?"管理員":"一般玩家"}</strong></div><div class="stat"><span>目前任務</span><strong>${state.tasks.length}</strong></div></div>
   <div class="section-head"><div><h2>📢 社群公告</h2><p>最新活動與重要消息</p></div></div><div class="list">${state.announcements.map(a=>`<div class="panel"><strong>${esc(a.title)}</strong><p class="muted" style="font-size:12px;white-space:pre-wrap">${esc(a.body)}</p></div>`).join("")||'<div class="empty">目前沒有公告</div>'}</div>
   <div class="section-head"><div><h2>功能入口</h2><p>選擇想使用的功能</p></div></div><div class="grid"><button class="tile" data-page="tasks"><span class="tile-icon">☑️</span><span><strong>每日／每週任務</strong><small>查看任務與完成進度</small></span></button><button class="tile" data-page="rank"><span class="tile-icon">🏆</span><span><strong>鑽石排行榜</strong><small>查看前 10 名玩家</small></span></button><button class="tile" data-page="shop"><span class="tile-icon">💎</span><span><strong>鑽石商城</strong><small>使用鑽石兌換商品</small></span></button>${isAdmin()?'<button class="tile" data-page="admin"><span class="tile-icon">⚙️</span><span><strong>管理員面板</strong><small>管理公告、任務及玩家</small></span></button>':""}</div>
-  <div class="section-head"><div><h2>💎 鑽石商城</h2><p>使用任務累積的鑽石兌換固定商品</p></div><button class="btn secondary" data-page="shop">進入商城</button></div></div>`);
+</div>`);
 }
 async function tasksPage(){
   const {data:progress,error}=await supabase.from("task_progress").select("task_id,period_key,progress,claimed_at").eq("user_id",state.user.id);
