@@ -180,3 +180,27 @@
 .mining-personal-income .btn{padding:8px 12px}
 .mining-leaderboard .record{padding:11px 13px}
 @media(max-width:600px){.mine-node-list{grid-template-columns:1fr}.mining-personal-income{gap:8px}.mining-personal-income .btn{white-space:nowrap}}
+
+/* Shared underground tile mining map */
+.mining-map-panel{overflow:hidden}
+.mine-layer-tabs{display:flex;gap:8px;overflow-x:auto;padding:3px 0 12px;scrollbar-width:thin}
+.mine-layer-tab{flex:0 0 auto;border:1px solid #49415f;border-radius:10px;padding:9px 12px;background:#211f31;color:#bcb5d2;font-size:11px;font-weight:700}
+.mine-layer-tab.active{background:#55438d;border-color:#a38be8;color:#fff}
+.mine-layer-tab:disabled{opacity:.4}
+.mine-map-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:5px 0 12px;font-size:12px;color:#b8b0ce}
+.mine-map-title strong{font-size:14px;color:#f1edff}
+.mine-map-frame{padding:9px;border:1px solid #55496f;border-radius:14px;background:linear-gradient(145deg,#262236,#171521);overflow-x:auto}
+.mine-map-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;min-width:280px}
+.mine-tile{position:relative;aspect-ratio:1/1;min-width:0;border:1px solid #5a4b43;border-radius:6px;background:linear-gradient(145deg,#82705a,#4f443c);color:#fff;font-size:clamp(12px,3vw,20px);display:grid;place-items:center;padding:0;box-shadow:inset 0 2px 3px #ffffff16,inset 0 -3px 5px #0005;transition:filter .12s,transform .12s}
+.mine-tile:not(:disabled):active{transform:scale(.93);filter:brightness(1.25)}
+.mine-tile.damaged{background:linear-gradient(145deg,#665749,#40372f);border-color:#90785d}
+.mine-tile.dug{background:linear-gradient(145deg,#211e2d,#11101a);border:1px dashed #514966;box-shadow:inset 0 0 10px #0008;color:#e4d7ff}
+.mine-tile:disabled{cursor:default;opacity:1}
+.mine-tile small{position:absolute;right:2px;bottom:1px;font-size:8px;color:#fff;background:#201a17c9;border-radius:4px;padding:0 3px}
+.mine-map-footer{display:flex;justify-content:space-between;gap:10px;padding:10px 2px 0;font-size:10px;color:#a9a1bd}
+.mine-map-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:10px;color:#aaa3bd}
+.mine-map-legend span{display:flex;align-items:center;gap:5px}
+.mine-map-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.legend-rock{background:#75624e;border:1px solid #a38a6c}
+.legend-dug{background:#211e2d;border:1px dashed #655a7c}
+@media(max-width:420px){.mine-map-frame{padding:6px}.mine-map-grid{gap:3px;min-width:260px}.mine-tile{border-radius:4px}.mine-map-footer{font-size:9px}}
