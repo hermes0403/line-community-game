@@ -15,10 +15,10 @@ function showAuth(mode="create"){
   const create=mode==="create";
   shell(`<div class="auth-wrap"><div class="auth-card"><div class="eyebrow">COMMUNITY GAME</div><h1>${create?"建立玩家帳號":"玩家帳號登入"}</h1><p>${create?"第一次使用請建立帳號，系統會產生專屬 6 碼 ID。":"輸入你的 6 碼 ID，即可登入原本帳號。"}</p>
   <form id="auth-form" class="form">
-  ${create?'<div class="field"><label>社群名字</label><input name="nickname" maxlength="20" required autocomplete="nickname" placeholder="輸入你在 LINE 社群使用的名字"></div>':'<div class="field"><label>玩家 ID（6 碼）</label><input name="account_id" minlength="6" maxlength="6" required autocapitalize="characters" placeholder="例如 A1B2C3"></div>'}
+  ${create?'<div class="field"><label>社群名字</label><input name="nickname" maxlength="20" required autocomplete="nickname" placeholder="輸入你在 LINE 社群使用的名字"></div>':'<div class="field"><label>玩家 ID／管理員登入碼</label><input name="login_code" minlength="6" maxlength="64" required autocapitalize="off" autocomplete="off" placeholder="輸入 6 碼玩家 ID 或管理員登入碼"></div>'}
   <button class="btn" type="submit">${create?"建立帳號":"登入"}</button><div id="auth-error" class="error"></div></form>
   <button class="text-button" type="button" data-auth="${create?"login":"create"}">${create?"已經有帳號？使用 ID 登入":"建立新玩家帳號"}</button>
-  <button class="text-button" type="button" data-auth="admin">管理員登入</button></div></div>`);
+  </div></div>`);
 }
 function showAdminLogin(){
   state.authMode="admin";$("#bottom-nav").hidden=true;$("#account-area").innerHTML="";
@@ -123,8 +123,8 @@ document.addEventListener("submit",async e=>{
         const {error}=await supabase.auth.verifyOtp({token_hash:creds.token_hash,type:"magiclink"});
         if(error){state.newCredentials=null;throw error;}
       }else if(state.authMode==="login"){
-        const id=String(v.account_id||"").trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(id))throw new Error("玩家 ID 必須是 6 碼英數字");
-        const response=await fetch(SUPABASE_URL+"/functions/v1/login-player",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},body:JSON.stringify({account_id:id})});
+        const id=String(v.login_code||"").trim();if(!id)throw new Error("請輸入玩家 ID 或管理員登入碼");
+        const response=await fetch(SUPABASE_URL+"/functions/v1/login-player",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},body:JSON.stringify({login_code:id})});
         const result=await response.json().catch(()=>({error:"伺服器回應格式錯誤"}));
         if(!response.ok)throw new Error(result.error||"登入失敗");
         const {error}=await supabase.auth.verifyOtp({token_hash:result.token_hash,type:"magiclink"});
