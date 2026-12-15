@@ -100,13 +100,24 @@ async function home(){
 </div>`);
 }
 async function tasksPage(){
-  const {data:progress,error}=await supabase.from("task_progress").select("task_id,period_key,progress,claimed_at").eq("user_id",state.user.id);
+  const [{data:progress,error},{count:checkinCount,error:checkinError},{data:recentCheckins,error:recentError}]=await Promise.all([
+    supabase.from("task_progress").select("task_id,period_key,progress,claimed_at").eq("user_id",state.user.id),
+    supabase.from("daily_checkins").select("id",{count:"exact",head:true}).eq("user_id",state.user.id),
+    supabase.from("daily_checkins").select("day_number,checkin_date,reward_points").eq("user_id",state.user.id).order("day_number",{ascending:false}).limit(3)
+  ]);
   if(error){shell('<div class="empty">讀取任務進度失敗：'+esc(error.message)+'</div>');return}
+  if(checkinError||recentError){shell('<div class="empty">每日簽到資料讀取失敗：'+esc(checkinError?.message||recentError?.message)+'</div>');return}
   const now=new Date();const daily=now.toLocaleDateString("en-CA",{timeZone:"Asia/Taipei"});
   const wd=new Date(now.toLocaleString("en-US",{timeZone:"Asia/Taipei"}));wd.setDate(wd.getDate()-((wd.getDay()+6)%7));
   const week=wd.getFullYear()+"-"+String(wd.getMonth()+1).padStart(2,"0")+"-"+String(wd.getDate()).padStart(2,"0");
   const rows=state.tasks.map(t=>{const key=t.task_type==="login_milestone"?"lifetime":(t.period==="daily"?daily:week);const p=(progress||[]).find(x=>x.task_id===t.id&&x.period_key===key);return {...t,progress:p?.progress||0,claimed:!!p?.claimed_at}});
-  shell(`<div class="container"><div class="section-head"><div><h2>任務中心</h2><p>完成任務可獲得鑽石</p></div></div><div class="list">${rows.map(t=>`<div class="task"><div><div class="row" style="justify-content:flex-start"><strong>${esc(t.name)}</strong><span class="tag">${t.task_type==="login_milestone"?"累積登入":t.period==="daily"?"每日":"每週"}</span></div><p>${esc(t.task_type==="login_milestone"?`累積登入社群遊戲平台達 ${t.target_count} 天即可領取`:t.description)} · 進度 ${t.progress}/${t.target_count}</p><p>完成獎勵：💎 ${fmt(t.reward_points)}</p></div><button class="btn ${t.claimed?"secondary":""}" data-claim="${t.id}" data-task-type="${t.task_type}" ${t.progress<t.target_count||t.claimed?"disabled":""}>${t.claimed?"已完成":t.progress>=t.target_count?"領取鑽石":"進行中"}</button></div>`).join("")||'<div class="empty">目前尚未發布任務</div>'}</div></div>`);
+  const total=checkinCount||0, today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Taipei"});
+  const checkedToday=(recentCheckins||[]).some(x=>x.checkin_date===today);
+  const firstDay=Math.max(1,total-1), visibleDays=[firstDay,firstDay+1,firstDay+2];
+  const rewardForDay=n=>[40,50,60,60,75,80,80,80,80,85,90,90,95,95,95,100,100,100,100,120,105,105,110,110,110][n-1]??110;
+  const recentMap=new Map((recentCheckins||[]).map(x=>[x.day_number,x]));
+  const signInPanel=`<section class="panel" style="margin-bottom:18px"><div class="section-head"><div><h2>📅 每日簽到</h2><p>累積簽到 ${total} 天 · 每天可領取一次</p></div></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:hidden">${visibleDays.map(n=>{const item=recentMap.get(n);const isCurrent=n===total+1;return `<div style="min-width:0;text-align:center;padding:12px 6px;border:1px solid var(--border,#ddd);border-radius:12px;background:${item?'rgba(34,197,94,.10)':'var(--surface,#fff)'}"><strong>第 ${n} 天</strong><div style="font-size:22px;margin:7px 0">💎</div><b>${fmt(rewardForDay(n))}</b><small style="display:block;margin-top:6px">${item?'已簽到':isCurrent?'今日可簽到':'待簽到'}</small></div>`;}).join("")}</div><button class="btn" id="daily-checkin" style="width:100%;margin-top:12px" ${checkedToday?'disabled':''}>${checkedToday?'今日已簽到':'每日簽到並領取鑽石'}</button></section>`;
+  shell(`<div class="container"><div class="section-head"><div><h2>任務中心</h2><p>完成任務可獲得鑽石</p></div></div>${signInPanel}<div class="list">${rows.map(t=>`<div class="task"><div><div class="row" style="justify-content:flex-start"><strong>${esc(t.name)}</strong><span class="tag">${t.task_type==="login_milestone"?"累積登入":t.period==="daily"?"每日":"每週"}</span></div><p>${esc(t.task_type==="login_milestone"?`累積登入社群遊戲平台達 ${t.target_count} 天即可領取`:t.description)} · 進度 ${t.progress}/${t.target_count}</p><p>完成獎勵：💎 ${fmt(t.reward_points)}</p></div><button class="btn ${t.claimed?"secondary":""}" data-claim="${t.id}" data-task-type="${t.task_type}" ${t.progress<t.target_count||t.claimed?"disabled":""}>${t.claimed?"已完成":t.progress>=t.target_count?"領取鑽石":"進行中"}</button></div>`).join("")||'<div class="empty">目前尚未發布任務</div>'}</div></div>`);
 }
 async function shopPage(){
   const [{data:products,error:productError},{data:purchases,error:purchaseError}]=await Promise.all([
@@ -153,12 +164,25 @@ function adminPage(){
 
     <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">📊</span><div><h3>商城購買統計</h3><p>各商品購買人數與玩家名單（依玩家去重）</p></div></div><div id="admin-shop-stats" class="list">讀取中…</div></section>
     <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">🔔</span><div><h3>背包道具使用通知</h3><p>玩家使用道具後，這裡會留下玩家、道具及時間</p></div></div><div id="admin-item-use-log" class="list">讀取中…</div></section>
+    <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">📅</span><div><h3>玩家每日簽到紀錄</h3><p>查看玩家簽到日期、累積天數及領取鑽石</p></div></div><div id="admin-daily-checkins" class="list">讀取中…</div></section>
     <section class="admin-section admin-card admin-wide"><div class="admin-card-head"><span class="admin-icon">🗂️</span><div><h3>已發布公告</h3><p>管理目前顯示中的公告</p></div></div><div class="list admin-announcement-list">${state.announcements.map(a=>'<div class="record"><div><strong>'+esc(a.title)+'</strong><p>'+esc(a.body)+'</p></div><button class="btn secondary" data-hide-announcement="'+a.id+'">下架</button></div>').join("")||'<p class="hint">目前沒有公告</p>'}</div></section>
   </div></div>`);
   loadAdminPlayers();
   loadAdminShopProducts();
   loadAdminShopStats();
   loadAdminItemUses();
+  loadAdminDailyCheckins();
+}
+async function loadAdminDailyCheckins(){
+  const target=$("#admin-daily-checkins");if(!target||!isAdmin())return;
+  const {data:records,error}=await supabase.from("daily_checkins").select("user_id,checkin_date,day_number,reward_points,created_at").order("created_at",{ascending:false}).limit(200);
+  if(error){target.innerHTML='<div class="empty">簽到紀錄讀取失敗：'+esc(error.message)+'</div>';return}
+  if(!records?.length){target.innerHTML='<div class="empty">目前還沒有玩家簽到紀錄</div>';return}
+  const ids=[...new Set(records.map(x=>x.user_id))];
+  const {data:players, error:playerError}=await supabase.from("profiles").select("user_id,display_name").in("user_id",ids);
+  if(playerError){target.innerHTML='<div class="empty">玩家名稱讀取失敗：'+esc(playerError.message)+'</div>';return}
+  const names=new Map((players||[]).map(p=>[p.user_id,p.display_name]));
+  target.innerHTML=records.map(x=>'<div class="record"><div><strong>'+esc(names.get(x.user_id)||"未知玩家")+'</strong><p class="muted">第 '+x.day_number+' 天 · '+esc(x.checkin_date)+'</p></div><b>+💎 '+fmt(x.reward_points)+'</b></div>').join("");
 }
 async function loadAdminShopProducts(){
   const box=$("#admin-shop-list");if(!box||!isAdmin())return;
@@ -221,6 +245,7 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("#retry-startup")){location.reload();return}
   if(e.target.closest("#credentials-close")){document.querySelector(".credential-overlay")?.remove();return}
   if(e.target.closest("#logout")){await supabase.auth.signOut();return}
+  const dailyCheckin=e.target.closest("#daily-checkin");if(dailyCheckin){dailyCheckin.disabled=true;try{const {data,error}=await supabase.rpc("claim_daily_checkin");if(error)throw error;toast("第 "+data.day_number+" 天簽到成功，獲得 "+fmt(data.reward_points)+" 鑽石");await loadApp();state.page="tasks";await tasksPage()}catch(error){toast(error.message||"簽到失敗");dailyCheckin.disabled=false}return}
   const claim=e.target.closest("[data-claim]");if(claim){claim.disabled=true;const rpcName=claim.dataset.taskType==="login_milestone"?"claim_login_milestone":"claim_task_reward";const {error}=await supabase.rpc(rpcName,{p_task_id:claim.dataset.claim});if(error){toast(error.message);claim.disabled=false}else{toast("已取得鑽石");await loadApp();state.page="tasks";await tasksPage()}return}
   const hide=e.target.closest("[data-hide-announcement]");if(hide&&isAdmin()){const {error}=await supabase.from("announcements").update({active:false}).eq("id",hide.dataset.hideAnnouncement);toast(error?.message||"公告已下架");await loadApp();state.page="admin";adminPage();return}
 });
