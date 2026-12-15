@@ -162,11 +162,7 @@ function showInventoryModal(id,name){
   modal.innerHTML=`<div class="credential-card"><h2>🎁 ${esc(name)}</h2><p>確定要使用這件道具嗎？使用後會從背包移除，並留下管理員可查看的使用紀錄。</p><div class="member-actions"><button class="btn" data-use-inventory="${id}">使用</button><button class="btn secondary" id="inventory-cancel">取消</button></div></div>`;
   document.body.appendChild(modal);
 }
-async function rankPage(){
-  const {data,error}=await supabase.from("profiles").select("display_name,score,account_id").order("score",{ascending:false}).limit(10);
-  if(error){shell('<div class="empty">排行榜讀取失敗：'+esc(error.message)+'</div>');return}
-  shell(`<div class="container"><div class="section-head"><div><h2>🏆 鑽石排行榜</h2><p>目前鑽石前 10 名</p></div></div><div class="list">${(data||[]).map((p,i)=>`<div class="record"><div class="row" style="justify-content:flex-start"><span class="tag">#${i+1}</span><strong>${esc(p.display_name)}</strong></div><strong>💎 ${fmt(p.score)}</strong></div>`).join("")||'<div class="empty">暫無排行榜資料</div>'}</div></div>`);
-}
+function rankPage(){state.page=isAdmin()?"admin":"home";render()}
 function adminPage(){
   if(!isAdmin()){state.page="home";home();return}
   shell(`<div class="container admin-container">
