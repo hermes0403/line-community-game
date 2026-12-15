@@ -131,3 +131,5 @@
 .mining-shop-item{border-color:#7564b7;background:linear-gradient(125deg,#30294b,#1c1a2a)}
 .mining-shop-item .shop-item-icon{background:#463b68}
 @media(max-width:650px){.admin-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.admin-tab{padding:11px 7px;font-size:11px}.admin-tab-panel{grid-template-columns:1fr}.admin-tab-panel>.admin-wide{grid-column:auto}.admin-group-intro{display:grid;gap:3px}}
+
+.admin-dashboard.admin-dashboard-grouped{display:block}
