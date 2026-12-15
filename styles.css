@@ -101,3 +101,19 @@
 .mining-odds-row{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;align-items:center;padding:10px 12px;border-radius:10px;background:#211e30;font-size:12px}
 .mining-odds-row span:nth-child(2){color:#aaa4bf}.mining-odds-row strong{text-align:right;color:#d7caff}
 @media(max-width:520px){.mining-hero{padding:18px}.mining-stats{gap:6px}.mining-stats>div{padding:9px}.mining-stats strong{font-size:13px}.mining-egg{align-items:flex-start;gap:12px;padding:14px}.mining-egg-art{width:72px;height:72px;font-size:40px;border-radius:15px}.mining-pets{grid-template-columns:repeat(2,minmax(0,1fr))}.mining-pet{padding:10px;gap:8px}.mining-pet-icon{width:39px;height:39px;font-size:20px}.mining-odds-row{grid-template-columns:.8fr .8fr 1.4fr;padding:9px;font-size:11px}}
+
+
+/* Admin accordion and private diamond leaderboard */
+.admin-collapsible{min-width:0;overflow:hidden}
+.admin-collapse-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;min-height:76px;padding:16px 19px;user-select:none}
+.admin-collapse-summary::-webkit-details-marker{display:none}
+.admin-collapse-summary::after{content:"＋";display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:9px;background:#302a49;color:#d8ceff;font-size:18px;font-weight:700}
+.admin-collapsible[open]>.admin-collapse-summary::after{content:"−"}
+.admin-collapse-summary .admin-card-head{flex:1;min-width:0;margin:0;padding:0;border:0}
+.admin-collapse-summary .admin-title{flex:1;min-width:0;margin:0;padding:0;border:0}
+.admin-collapse-content{padding:0 19px 19px;min-width:0}
+.admin-rank-row{align-items:center}
+.admin-rank-row:first-child .tag{background:#51401f;color:#ffe3a1}
+.admin-rank-row:nth-child(2) .tag{background:#393c4b;color:#e3e6f4}
+.admin-rank-row:nth-child(3) .tag{background:#50352b;color:#ffd0b5}
+@media(max-width:600px){.admin-collapse-summary{min-height:68px;padding:13px}.admin-collapse-content{padding:0 13px 14px}.admin-collapse-summary .admin-card-head h3,.admin-collapse-summary .admin-title h3{font-size:14px}}
