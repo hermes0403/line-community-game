@@ -133,3 +133,13 @@
 @media(max-width:650px){.admin-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.admin-tab{padding:11px 7px;font-size:11px}.admin-tab-panel{grid-template-columns:1fr}.admin-tab-panel>.admin-wide{grid-column:auto}.admin-group-intro{display:grid;gap:3px}}
 
 .admin-dashboard.admin-dashboard-grouped{display:block}
+
+/* Admin online status and reward controls */
+.online-record{align-items:center}
+.online-record>div strong{display:flex;align-items:center;gap:9px}
+.online-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#55d89a;box-shadow:0 0 0 4px #55d89a20;flex:none}
+.online-tag{background:#1f493a;color:#8ef0bc}
+#admin-reward-form{max-width:680px}
+#admin-reward-form .btn{width:100%;margin-top:4px}
+#admin-reward-log{margin-top:8px}
+@media(max-width:600px){.online-record{align-items:flex-start;flex-direction:row}.online-record .tag{flex:none}}
