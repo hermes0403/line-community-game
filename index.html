@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#17152b" />
   <meta name="description" content="LINE 社群遊戲平台" />
   <title>社群遊戲中心</title>
-  <link rel="stylesheet" href="./styles.css?v=approval-task-complete-20261215" />
+  <link rel="stylesheet" href="./styles.css?v=startup-reconnect-20261215" />
 </head>
 <body>
   <div id="app">
@@ -21,6 +21,14 @@
     </nav>
   </div>
   <div id="toast" role="status"></div>
-  <script type="module" src="./app.js?v=approval-task-complete-20261215"></script>
+  <script>
+setTimeout(function(){
+  var main=document.getElementById("main");
+  if(main && main.textContent.indexOf("正在連線遊戲資料庫")!==-1){
+    main.innerHTML='<div class="auth-wrap"><div class="auth-card"><h1>遊戲載入逾時</h1><p>網頁程式尚未完成啟動，請重新整理。帳號與玩家資料不會因此被刪除。</p><button class="btn" onclick="location.reload()">重新整理</button></div></div>';
+  }
+},15000);
+</script>
+<script type="module" src="./app.js?v=startup-reconnect-20261215"></script>
 </body>
 </html>
