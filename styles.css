@@ -3,3 +3,22 @@
 .text-button{display:block;margin:16px auto 0;padding:7px 10px;border:0;background:transparent;color:#aaa4bf;font-size:11px;text-decoration:underline;text-underline-offset:3px}.text-button:hover{color:#d7ceff}.auth-card .hint{margin:16px 0 0}
 
 .credential-overlay{position:fixed;inset:0;z-index:50;background:#080711dd;display:grid;place-items:center;padding:18px}.credential-card{width:min(100%,430px);background:#211e33;border:1px solid #7669b6;border-radius:20px;padding:24px;box-shadow:0 20px 80px #0008}.credential-card h2{margin:0 0 8px;font-size:21px}.credential-card>p{font-size:12px;color:#aaa4bf;line-height:1.7}.credential-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:#141221;border:1px solid #403b59;border-radius:12px;padding:12px;margin:10px 0}.credential-row span{grid-column:1/-1;color:#aaa4bf;font-size:11px}.credential-row strong{font-size:18px;letter-spacing:1px;overflow-wrap:anywhere}.credential-row button{background:#393258;border:1px solid #62558f;color:#eeeaff;border-radius:8px;padding:7px 10px}.credential-card>.btn{width:100%;margin-top:8px}
+
+/* Authentication bottom actions */
+.auth-card{padding-bottom:94px}
+.auth-switch{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:12;width:min(100%,420px);display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 18px max(12px,env(safe-area-inset-bottom));background:#151321f5;border-top:1px solid #ffffff20;border-radius:16px 16px 0 0;backdrop-filter:blur(14px)}
+.auth-switch button{border:1px solid #494364;background:#29263c;color:#c5bfd9;border-radius:12px;padding:13px 10px;font-weight:700;font-size:13px}
+.auth-switch button.active{background:linear-gradient(135deg,#8b78f4,#6655d5);border-color:#9384f4;color:#fff}
+/* Clearer administration and member review */
+.admin-section{border-color:#51466f;background:linear-gradient(145deg,#242039,#1b1929);box-shadow:0 8px 28px #0002}
+.admin-section>h3{font-size:16px;color:#e7e1ff;margin:0 0 14px}
+.admin-focus{border:1px solid #8875e7;background:linear-gradient(145deg,#30294d,#1d1a2d);padding:20px}
+.admin-title{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:16px;border-bottom:1px solid #ffffff20}
+.admin-title h3{font-size:19px;margin:6px 0 3px;color:#f3efff}
+.admin-title p{font-size:12px;color:#b4accd;margin:0}
+.admin-subsection{margin-top:18px;padding:15px;border:1px solid #ffffff18;border-radius:14px;background:#171525}
+.admin-subsection h4{font-size:14px;margin:0 0 12px;color:#e8e2ff}
+.member-record{align-items:center;background:#211e33;border:1px solid #ffffff18}
+.member-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.member-actions .btn{white-space:nowrap}
+@media(max-width:600px){.admin-focus{padding:13px}.admin-title{align-items:flex-start}.admin-title .admin-badge{flex:none}.admin-subsection{padding:11px}.member-record{align-items:flex-start;flex-direction:column}.member-actions{width:100%;justify-content:flex-start}.member-actions .btn{flex:1}}
