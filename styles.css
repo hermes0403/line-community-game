@@ -45,3 +45,18 @@
 .admin-announcement-list .record{align-items:center}
 @media(max-width:760px){.admin-dashboard{grid-template-columns:1fr}.admin-dashboard>.admin-wide{grid-column:auto}.admin-progress-form{grid-template-columns:1fr 1fr}.admin-progress-form .btn{grid-column:1/-1}.admin-member-grid{grid-template-columns:1fr}}
 @media(max-width:480px){.admin-container{padding-left:12px;padding-right:12px}.admin-hero{padding:19px 17px}.admin-hero h1{font-size:21px}.admin-card{padding:15px}.admin-progress-form{grid-template-columns:1fr}.admin-progress-form .btn{grid-column:auto}.admin-focus{padding:14px}}
+
+/* Diamond shop */
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.shop-item{display:flex;gap:13px;padding:16px;border:1px solid #39334f;border-radius:16px;background:#1c1a2a;min-width:0}
+.shop-item-icon{width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:14px;background:#302a49;font-size:25px}
+.shop-item-body{min-width:0;flex:1}
+.shop-item-body>strong{display:block;font-size:15px}
+.shop-item-body>p{font-size:12px;color:#aaa4bb;min-height:32px;white-space:pre-wrap}
+.shop-item-meta{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:10px 0;font-size:12px}
+.shop-item-meta b{color:#d8c8ff;font-size:14px}
+.shop-item-meta span{color:#9992aa}
+.shop-item-body .btn{width:100%}
+.shop-admin-record{align-items:center;gap:12px}
+.shop-admin-record p{font-size:12px;color:#aaa4bb;margin:5px 0 0}
+@media(max-width:480px){.shop-grid{grid-template-columns:1fr}.shop-admin-record{align-items:flex-start;flex-direction:column}.shop-admin-record .member-actions{width:100%;flex-wrap:wrap}}
