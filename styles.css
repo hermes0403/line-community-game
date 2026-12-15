@@ -158,3 +158,25 @@
 .hunting-egg-odds-content>p{margin:0 3px 8px;color:#aaa4bf;font-size:11px}
 .hunting-egg-odds-content .mining-odds-row{grid-template-columns:.8fr .8fr 1.4fr;padding:8px;font-size:11px}
 @media(max-width:480px){.hunting-egg-odds-content .mining-odds-row{padding:7px 6px;font-size:10px}}
+
+/* Shared online mining world */
+.mining-world-panel{overflow:hidden}
+.mine-node-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mine-node{min-width:0;padding:15px;border:1px solid #49416d;border-radius:15px;background:linear-gradient(145deg,#292541,#1b1929)}
+.mine-node.locked{opacity:.72}
+.mine-node-top{display:flex;align-items:center;gap:10px;margin-bottom:15px}
+.mine-node-icon{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:12px;background:#393253;font-size:22px}
+.mine-node-top strong,.mine-node-top small{display:block}
+.mine-node-top strong{font-size:13px}
+.mine-node-top small{font-size:10px;color:#a7a0bd;margin-top:4px}
+.mine-hp-row{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#aaa4bf;margin-bottom:7px}
+.mine-hp-row b{color:#e9e4ff}
+.mine-hp{height:8px;border-radius:10px;background:#11101b;overflow:hidden;margin-bottom:12px}
+.mine-hp span{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#7c6ce4,#b9a8ff);transition:width .25s}
+.mine-node .btn{width:100%;font-size:11px;padding:9px 8px}
+.mine-note{font-size:11px;color:#9993b1;line-height:1.7;margin:13px 2px 0}
+.mining-personal-income{display:flex;align-items:center;gap:12px;margin-top:14px;padding:11px 13px;border-radius:12px;background:#181626;color:#aaa4bf;font-size:12px}
+.mining-personal-income b{margin-left:auto;color:#e7ddff}
+.mining-personal-income .btn{padding:8px 12px}
+.mining-leaderboard .record{padding:11px 13px}
+@media(max-width:600px){.mine-node-list{grid-template-columns:1fr}.mining-personal-income{gap:8px}.mining-personal-income .btn{white-space:nowrap}}
