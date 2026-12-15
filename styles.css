@@ -117,3 +117,17 @@
 .admin-rank-row:nth-child(2) .tag{background:#393c4b;color:#e3e6f4}
 .admin-rank-row:nth-child(3) .tag{background:#50352b;color:#ffd0b5}
 @media(max-width:600px){.admin-collapse-summary{min-height:68px;padding:13px}.admin-collapse-content{padding:0 13px 14px}.admin-collapse-summary .admin-card-head h3,.admin-collapse-summary .admin-title h3{font-size:14px}}
+
+/* Admin dashboard category tabs */
+.admin-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 14px}
+.admin-tab{min-width:0;padding:12px 9px;border:1px solid #39334f;border-radius:12px;background:#1b1929;color:#aaa4bf;font-size:12px;font-weight:700}
+.admin-tab.active{background:linear-gradient(135deg,#3b315d,#29233f);border-color:#8170bd;color:#f0ebff;box-shadow:inset 0 0 0 1px #8170bd33}
+.admin-tab-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.admin-tab-panel[hidden]{display:none}
+.admin-group-intro{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;padding:4px 2px 2px}
+.admin-group-intro strong{font-size:14px;color:#e9e3ff}
+.admin-group-intro span{font-size:11px;color:#8f89a7}
+.admin-tab-panel>.admin-wide{grid-column:1/-1}
+.mining-shop-item{border-color:#7564b7;background:linear-gradient(125deg,#30294b,#1c1a2a)}
+.mining-shop-item .shop-item-icon{background:#463b68}
+@media(max-width:650px){.admin-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.admin-tab{padding:11px 7px;font-size:11px}.admin-tab-panel{grid-template-columns:1fr}.admin-tab-panel>.admin-wide{grid-column:auto}.admin-group-intro{display:grid;gap:3px}}
