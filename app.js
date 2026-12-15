@@ -17,7 +17,7 @@ function showAuth(mode="create"){
   <form id="auth-form" class="form">
   ${create?'<div class="field"><label>社群名字</label><input name="nickname" maxlength="20" required autocomplete="nickname" placeholder="輸入你在 LINE 社群使用的名字"></div>':'<div class="field"><label>玩家 ID／管理員登入碼</label><input name="login_code" minlength="6" maxlength="64" required autocapitalize="off" autocomplete="off" placeholder="輸入 6 碼玩家 ID 或管理員登入碼"></div>'}
   <button class="btn" type="submit">${create?"建立帳號":"登入"}</button><div id="auth-error" class="error"></div></form>
-  <button class="text-button" type="button" data-auth="${create?"login":"create"}">${create?"已經有帳號？使用 ID 登入":"建立新玩家帳號"}</button>
+  <div class="auth-switch"><button type="button" data-auth="create" class="${create?"active":""}">建立帳號</button><button type="button" data-auth="login" class="${!create?"active":""}">登入</button></div>
   </div></div>`);
 }
 function showAdminLogin(){
@@ -44,6 +44,16 @@ async function loadApp(){
     const {data:profile,error}=await supabase.from("profiles").select("user_id,display_name,role,account_id,score").eq("user_id",state.user.id).maybeSingle();
     if(error||!profile){shell('<div class="empty">讀取玩家資料失敗：'+esc(error?.message||"找不到玩家資料")+'</div>');return}
     state.profile=profile;
+    if(profile.approval_status==="pending"){
+      $("#bottom-nav").hidden=true;$("#account-area").innerHTML="";
+      shell('<div class="auth-wrap"><div class="auth-card"><div class="eyebrow">JOIN REQUEST</div><h1>申請已送出</h1><p>你的加入申請正在等待管理員審核，通過後即可使用帳號登入。</p><button class="btn" id="logout">返回登入頁</button></div></div>');
+      return;
+    }
+    if(profile.approval_status==="rejected"){
+      $("#bottom-nav").hidden=true;$("#account-area").innerHTML="";
+      shell('<div class="auth-wrap"><div class="auth-card"><div class="eyebrow">JOIN REQUEST</div><h1>申請未通過</h1><p>目前無法使用此帳號登入，請聯絡社群管理員。</p><button class="btn" id="logout">返回登入頁</button></div></div>');
+      return;
+    }
     const [tasks,announcements,products]=await Promise.all([
       supabase.from("tasks").select("*").eq("active",true).order("created_at"),
       supabase.from("announcements").select("*").eq("active",true).order("created_at",{ascending:false}).limit(10),
@@ -92,21 +102,27 @@ function adminPage(){
   <section class="admin-section"><h3>📢 發布公告</h3><form id="announcement-form" class="form"><div class="field"><label>公告標題</label><input name="title" maxlength="80" required></div><div class="field"><label>公告內容</label><textarea name="body" required></textarea></div><button class="btn">發布公告</button></form></section>
   <section class="admin-section"><h3>☑️ 建立任務</h3><form id="task-form" class="form two"><div class="field"><label>任務名稱</label><input name="name" required></div><div class="field"><label>週期</label><select name="period"><option value="daily">每日</option><option value="weekly">每週</option></select></div><div class="field full"><label>任務說明</label><input name="description"></div><div class="field"><label>完成積分</label><input name="reward_points" type="number" min="0" value="10"></div><div class="field"><label>完成目標次數</label><input name="target_count" type="number" min="1" value="1"></div><button class="btn full">建立任務</button></form></section>
   <section class="admin-section"><h3>🧩 手動更新任務進度</h3><form id="progress-form" class="form"><div class="field"><label>任務</label><select name="task_id">${state.tasks.map(t=>'<option value="'+t.id+'">'+esc(t.name)+'</option>').join("")}</select></div><div class="field"><label>玩家 User ID</label><input name="user_id" required placeholder="從玩家清單複製 UUID"></div><div class="field"><label>目前進度</label><input name="progress" type="number" min="0" required></div><button class="btn">更新進度</button></form></section>
-  <section class="admin-section"><h3>👥 玩家清單</h3><div id="player-list" class="list">讀取中…</div></section>
+  <section class="admin-section admin-focus"><div class="admin-title"><div><span class="eyebrow">MEMBER CONTROL</span><h3>👥 玩家管理中心</h3><p>審核新加入申請、管理現有玩家帳號</p></div><span class="admin-badge">管理員專用</span></div><div class="admin-subsection"><h4>🕒 待審核加入申請</h4><div id="pending-player-list" class="list">讀取中…</div></div><div class="admin-subsection"><h4>👥 全部玩家帳號</h4><div id="player-list" class="list">讀取中…</div></div></section>
   <section class="admin-section"><h3>📢 已發布公告</h3><div class="list">${state.announcements.map(a=>'<div class="record"><div><strong>'+esc(a.title)+'</strong><p>'+esc(a.body)+'</p></div><button class="btn secondary" data-hide-announcement="'+a.id+'">下架</button></div>').join("")||"目前沒有公告"}</div></section></div>`);
   loadAdminPlayers();
 }
 async function loadAdminPlayers(){
-  const box=$("#player-list");if(!box)return;
-  const {data,error}=await supabase.from("profiles").select("user_id,display_name,account_id,score,role").order("score",{ascending:false}).limit(100);
-  if(error){box.innerHTML='<p class="error">'+esc(error.message)+'</p>';return}
-  box.innerHTML=(data||[]).map(p=>`<div class="record"><div><strong>${esc(p.display_name)} ${p.role==="admin"?'<span class="admin-badge">管理員</span>':""}</strong><p>ID：${esc(p.account_id||"未設定")} · ⭐ ${fmt(p.score)} · ${esc(p.user_id)}</p></div><button class="btn secondary" data-copy="${esc(p.user_id)}">複製 UUID</button></div>`).join("")||'<p class="hint">目前沒有玩家資料。</p>';
+  const box=$("#player-list"),pendingBox=$("#pending-player-list");if(!box||!pendingBox)return;
+  const {data,error}=await supabase.from("profiles").select("user_id,display_name,account_id,score,role,approval_status").order("created_at",{ascending:false}).limit(200);
+  if(error){box.innerHTML='<p class="error">'+esc(error.message)+'</p>';pendingBox.innerHTML="無法讀取";return}
+  const rows=data||[],pending=rows.filter(p=>p.role!=="admin"&&p.approval_status==="pending");
+  pendingBox.innerHTML=pending.map(p=>`<div class="record member-record"><div><strong>${esc(p.display_name)}</strong><p>ID：${esc(p.account_id||"未設定")} · 申請審核中</p></div><div class="member-actions"><button class="btn" data-approve-player="${esc(p.user_id)}">批准加入</button><button class="btn secondary" data-reject-player="${esc(p.user_id)}">拒絕</button></div></div>`).join("")||'<p class="hint">目前沒有待審核申請。</p>';
+  box.innerHTML=rows.filter(p=>p.role!=="admin").map(p=>`<div class="record member-record"><div><strong>${esc(p.display_name)}</strong><p>ID：${esc(p.account_id||"未設定")} · ⭐ ${fmt(p.score)} · ${p.approval_status==="approved"?"已通過":p.approval_status==="rejected"?"未通過":"待審核"}</p></div><div class="member-actions"><button class="btn secondary" data-copy="${esc(p.user_id)}">複製 UUID</button><button class="btn danger" data-delete-player="${esc(p.user_id)}" data-player-name="${esc(p.display_name)}">刪除帳號</button></div></div>`).join("")||'<p class="hint">目前沒有玩家資料。</p>';
 }
 const formObj=f=>Object.fromEntries(new FormData(f).entries());
 document.addEventListener("click",async e=>{
   const auth=e.target.closest("[data-auth]");if(auth){const mode=auth.dataset.auth;if(mode==="admin")showAdminLogin();else showAuth(mode);return}
   const pg=e.target.closest("[data-page]");if(pg){state.page=pg.dataset.page;render();return}
   const copy=e.target.closest("[data-copy]");if(copy){await navigator.clipboard.writeText(copy.dataset.copy);toast("已複製");return}
+  const approve=e.target.closest("[data-approve-player]");if(approve&&isAdmin()){approve.disabled=true;const {error}=await supabase.from("profiles").update({approval_status:"approved"}).eq("user_id",approve.dataset.approvePlayer);toast(error?.message||"已批准玩家加入");await loadAdminPlayers();return}
+  const reject=e.target.closest("[data-reject-player]");if(reject&&isAdmin()){reject.disabled=true;const {error}=await supabase.from("profiles").update({approval_status:"rejected"}).eq("user_id",reject.dataset.rejectPlayer);toast(error?.message||"已拒絕加入申請");await loadAdminPlayers();return}
+  const remove=e.target.closest("[data-delete-player]");if(remove&&isAdmin()){const playerName=remove.dataset.playerName||"這位玩家";if(!confirm("確定要永久刪除「"+playerName+"」的帳號及相關登入資料嗎？此操作無法復原。"))return;remove.disabled=true;try{const {data:{session}}=await supabase.auth.getSession();const response=await fetch(SUPABASE_URL+"/functions/v1/admin-delete-player",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({user_id:remove.dataset.deletePlayer})});const result=await response.json().catch(()=>({error:"伺服器回應格式錯誤"}));if(!response.ok)throw new Error(result.error||"刪除失敗");toast("玩家帳號已刪除");await loadAdminPlayers()}catch(error){toast(error.message||"刪除失敗");remove.disabled=false}return}
+
   if(e.target.closest("#credentials-close")){document.querySelector(".credential-overlay")?.remove();return}
   if(e.target.closest("#logout")){await supabase.auth.signOut();return}
   const claim=e.target.closest("[data-claim]");if(claim){claim.disabled=true;const {error}=await supabase.rpc("claim_task_reward",{p_task_id:claim.dataset.claim});if(error)toast(error.message);else{toast("已取得積分");await loadApp();state.page="tasks";await tasksPage()}return}
