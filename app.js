@@ -143,6 +143,7 @@ const miningLayers=[
  {layer:3,name:"深層礦坑",unlock:500},
  {layer:4,name:"核心礦坑",unlock:1500}
 ];
+function miningLayerTabsMarkup(totalHits){return miningLayers.map(l=>`<button class="mine-layer-tab ${l.layer===activeMiningLayer?"active":""}" data-mine-layer-tab="${l.layer}" ${totalHits<l.unlock?"disabled":""}>${l.layer}F ${l.name}${totalHits<l.unlock?" 🔒":""}</button>`).join("")}
 function miningMapMarkup(tiles,layer,totalHits,resetAt){
  const map=new Map((tiles||[]).map(t=>[`${t.x}-${t.y}`,t]));
  const resetReady=resetAt&&Date.parse(resetAt)<=Date.now();
@@ -163,14 +164,17 @@ function miningMapMarkup(tiles,layer,totalHits,resetAt){
 }
 async function refreshMiningWorld(){
  if(state.page!=="mining")return;
- const [tilesRes,mapsRes,statsRes]=await Promise.all([
+ const [tilesRes,mapsRes,statsRes,leaderRes]=await Promise.all([
   supabase.from("mining_world_tiles").select("layer,x,y,hp,max_hp,tile_type,mined").eq("layer",activeMiningLayer).order("y").order("x"),
   supabase.from("mining_world_maps").select("layer,cycle_id,reset_at").eq("layer",activeMiningLayer).maybeSingle(),
-  supabase.from("mining_world_stats").select("total_hits,gems").eq("user_id",state.user.id).maybeSingle()
+  supabase.from("mining_world_stats").select("total_hits,gems").eq("user_id",state.user.id).maybeSingle(),
+  supabase.rpc("get_mining_leaderboard")
  ]);
  if(tilesRes.error||mapsRes.error)return;
  const hits=Number(statsRes.data?.total_hits||0),resetAt=mapsRes.data?.reset_at;
  const target=$("#mining-map");if(target)target.innerHTML=miningMapMarkup(tilesRes.data||[],activeMiningLayer,hits,resetAt);
+ const tabs=$(".mine-layer-tabs");if(tabs)tabs.innerHTML=miningLayerTabsMarkup(hits);
+ const board=$(".mining-leaderboard");if(board&&leaderRes.data)board.innerHTML=leaderRes.data.map((p,i)=>`<div class="record"><div><strong>${i+1}. ${esc(p.display_name||"玩家")}</strong></div><b>${fmt(p.total_hits)} 次</b></div>`).join("")||'<div class="empty">目前還沒有挖掘紀錄</div>';
  const gems=$("#mining-gem-count");if(gems)gems.textContent=fmt(statsRes.data?.gems||0);
  const hitCount=$("#mining-hit-count");if(hitCount)hitCount.textContent=fmt(hits);
  const total=$("#mining-map-total");if(total)total.textContent=fmt(hits);
@@ -198,7 +202,7 @@ async function miningPage(){
  shell(`<div class="container mining-container">
   <section class="mining-hero"><div class="eyebrow">MINING BASE</div><h1>⛏️ 挖掘基地</h1><p>在共同地下礦區自由選擇位置挖掘。所有玩家看到同一張地圖，挖開的位置會即時同步。</p><div class="mining-stats"><div><small>累積挖掘</small><strong id="mining-hit-count">${fmt(hits)} 次</strong></div><div><small>寶石收藏</small><strong>✨ <span id="mining-gem-count">${fmt(stats.gems)}</span></strong></div><div><small>寵物每日收益</small><strong>💎 ${fmt(daily)}</strong></div></div><div class="mining-personal-income"><span>寵物待領取收益</span><b>💎 ${fmt(pending)}</b><button class="btn mining-collect" id="collect-mining" ${pending<=0?"disabled":""}>領取</button></div></section>
   <section class="panel mining-map-panel"><div class="section-head"><div><h2>🗺️ 地下礦區地圖</h2><p>點擊地圖上的石塊進行挖掘，其他玩家的進度會同步顯示。</p></div><span class="tag">多人共用地圖</span></div>
-   <div class="mine-layer-tabs">${miningLayers.map(l=>`<button class="mine-layer-tab ${l.layer===activeMiningLayer?"active":""}" data-mine-layer-tab="${l.layer}" ${hits<l.unlock?"disabled":""}>${l.layer}F ${l.name}${hits<l.unlock?" 🔒":""}</button>`).join("")}</div>
+   <div class="mine-layer-tabs">${miningLayerTabsMarkup(hits)}</div>
    <div class="mine-map-title"><strong>${layer.name}</strong><span>⛏️ <span id="mining-map-total">${fmt(hits)}</span> 次總挖掘</span></div>
    <div id="mining-map">${miningMapMarkup(tilesRes.data||[],activeMiningLayer,hits,mapsRes.data?.reset_at)}</div>
    <div class="mine-map-legend"><span><i class="legend-rock"></i>未挖掘</span><span><i class="legend-dug"></i>已挖開</span><span>💎 鑽石格</span><span>✨ 寶石格</span></div>
@@ -427,7 +431,7 @@ document.addEventListener("click",async e=>{
   const buyMining=e.target.closest("#buy-mining-egg");if(buyMining){if(!confirm("確定花費 200 鑽石孵化狩獵蛋？"))return;buyMining.disabled=true;try{const {data,error}=await supabase.rpc("buy_mining_egg");if(error)throw error;toast("孵化成功！獲得 "+["","一尾","二尾","三尾","四尾","五尾","六尾","七尾","八尾","九尾"][data.tail]+"，每日 +"+data.daily_income+" 鑽石");await loadApp();state.page="mining";await miningPage()}catch(error){toast(error.message||"孵化失敗");buyMining.disabled=false}return}
   const collectMining=e.target.closest("#collect-mining");if(collectMining){collectMining.disabled=true;try{const {data,error}=await supabase.rpc("collect_mining_income");if(error)throw error;toast("領取成功！獲得 "+fmt(data.collected)+" 鑽石");await loadApp();state.page="mining";await miningPage()}catch(error){toast(error.message||"領取失敗");collectMining.disabled=false}return}
   const layerTab=e.target.closest("[data-mine-layer-tab]");if(layerTab){activeMiningLayer=Number(layerTab.dataset.mineLayerTab);await miningPage();return}
-  const mineTile=e.target.closest("[data-mine-tile]");if(mineTile){mineTile.disabled=true;try{const {data,error}=await supabase.rpc("mine_shared_tile",{p_layer:Number(mineTile.dataset.layer),p_x:Number(mineTile.dataset.x),p_y:Number(mineTile.dataset.y)});if(error)throw error;if(data.diamond_reward||data.gem_reward){toast("挖掘完成！"+(data.diamond_reward?"獲得 💎 "+data.diamond_reward:"")+(data.gem_reward?" ＋ ✨ 寶石 ×1":""))}else{toast("挖掘中…")}await refreshMiningWorld()}catch(error){toast(error.message||"挖掘失敗");mineTile.disabled=false}return}
+  const mineTile=e.target.closest("[data-mine-tile]");if(mineTile){mineTile.disabled=true;try{const {data,error}=await supabase.rpc("mine_shared_tile",{p_layer:Number(mineTile.dataset.layer),p_x:Number(mineTile.dataset.x),p_y:Number(mineTile.dataset.y)});if(error)throw error;if(data.diamond_reward||data.gem_reward){state.profile.score=Number(state.profile.score||0)+Number(data.diamond_reward||0);toast("挖掘完成！"+(data.diamond_reward?"獲得 💎 "+data.diamond_reward:"")+(data.gem_reward?" ＋ ✨ 寶石 ×1":""))}else{toast("挖掘中…")}await refreshMiningWorld()}catch(error){toast(error.message||"挖掘失敗");mineTile.disabled=false}return}
 
   const copy=e.target.closest("[data-copy]");if(copy){await navigator.clipboard.writeText(copy.dataset.copy);toast("已複製");return}
   const inventory=e.target.closest("[data-inventory-id]");if(inventory){const {data,error}=await supabase.from("shop_inventory").select("id,product_name,used_at").eq("id",inventory.dataset.inventoryId).eq("user_id",state.user.id).single();if(error||data?.used_at){toast("這件道具目前無法使用");return}showInventoryModal(data.id,data.product_name);return}
