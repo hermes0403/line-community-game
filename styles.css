@@ -146,3 +146,15 @@
 
 /* Reward type selector: hidden fields must stay hidden despite .field display:grid. */
 .field[hidden]{display:none!important}
+
+
+/* Hunting egg odds disclosure inside the shop card */
+.hunting-egg-odds{margin:10px 0 12px;border:1px solid #554a78;border-radius:11px;background:#171525;overflow:hidden}
+.hunting-egg-odds>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 11px;color:#d8ceff;font-size:12px;font-weight:700;cursor:pointer;list-style:none;user-select:none}
+.hunting-egg-odds>summary::-webkit-details-marker{display:none}
+.hunting-egg-odds>summary::after{content:"＋";font-size:16px;color:#b8a9e8}
+.hunting-egg-odds[open]>summary::after{content:"−"}
+.hunting-egg-odds-content{padding:0 8px 9px}
+.hunting-egg-odds-content>p{margin:0 3px 8px;color:#aaa4bf;font-size:11px}
+.hunting-egg-odds-content .mining-odds-row{grid-template-columns:.8fr .8fr 1.4fr;padding:8px;font-size:11px}
+@media(max-width:480px){.hunting-egg-odds-content .mining-odds-row{padding:7px 6px;font-size:10px}}
