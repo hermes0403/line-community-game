@@ -36,7 +36,7 @@
 .admin-card-head p{margin:0;color:#918ba8;font-size:11px}
 .admin-icon{width:39px;height:39px;display:grid;place-items:center;flex:none;border-radius:12px;background:#302a49;font-size:19px}
 .admin-card .form>.btn{width:100%;margin-top:3px}
-.admin-progress-form{display:grid;grid-template-columns:1.1fr 1.5fr .7fr auto;align-items:end;gap:12px}
+.admin-progress-form{display:grid;grid-template-columns:1fr 1.5fr auto;align-items:end;gap:12px}
 .admin-progress-form .btn{white-space:nowrap}
 .admin-member-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.5fr);gap:14px;margin-top:18px}
 .admin-member-grid .admin-subsection{margin:0;min-width:0}
