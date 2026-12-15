@@ -51,6 +51,7 @@ async function loadApp(){
     ]);
     state.tasks=tasks.data||[];state.announcements=announcements.data||[];state.products=products.data||[];
     $("#bottom-nav").hidden=false;
+    const adminNav=document.querySelector('#bottom-nav [data-page="admin"]');if(adminNav)adminNav.hidden=!isAdmin();
     const shownId=isAdmin()?"110403":(profile.account_id||"尚未設定");
     $("#account-area").innerHTML=`<div class="account"><span class="email">${esc(profile.display_name||"玩家")} · ID ${esc(shownId)}</span>${isAdmin()?'<span class="admin-badge">管理員</span>':''}<button id="logout">登出</button></div>`;
     render();
