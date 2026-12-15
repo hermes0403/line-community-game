@@ -13,9 +13,9 @@ function isAdmin(){return state.profile?.role==="admin"}
 function showAuth(mode="create"){
   state.authMode=mode;$("#bottom-nav").hidden=true;$("#account-area").innerHTML="";
   const create=mode==="create";
-  shell(`<div class="auth-wrap"><div class="auth-card"><div class="eyebrow">COMMUNITY GAME</div><h1>${create?"建立玩家帳號":"玩家帳號登入"}</h1><p>${create?"第一次使用請建立帳號，系統會產生專屬 6 碼 ID。":"輸入你的 6 碼 ID 和恢復密碼，即可在其他裝置登入。"}</p>
+  shell(`<div class="auth-wrap"><div class="auth-card"><div class="eyebrow">COMMUNITY GAME</div><h1>${create?"建立玩家帳號":"玩家帳號登入"}</h1><p>${create?"第一次使用請建立帳號，系統會產生專屬 6 碼 ID。":"輸入你的 6 碼 ID，即可登入原本帳號。"}</p>
   <form id="auth-form" class="form">
-  ${create?'<div class="field"><label>社群名字</label><input name="nickname" maxlength="20" required autocomplete="nickname" placeholder="輸入你在 LINE 社群使用的名字"></div>':'<div class="field"><label>玩家 ID（6 碼）</label><input name="account_id" minlength="6" maxlength="6" required autocapitalize="characters" placeholder="例如 A1B2C3"></div><div class="field"><label>恢復密碼</label><input name="recovery_code" type="password" minlength="8" required autocomplete="current-password" placeholder="建立帳號時取得的恢復密碼"></div>'}
+  ${create?'<div class="field"><label>社群名字</label><input name="nickname" maxlength="20" required autocomplete="nickname" placeholder="輸入你在 LINE 社群使用的名字"></div>':'<div class="field"><label>玩家 ID（6 碼）</label><input name="account_id" minlength="6" maxlength="6" required autocapitalize="characters" placeholder="例如 A1B2C3"></div>'}
   <button class="btn" type="submit">${create?"建立帳號":"登入"}</button><div id="auth-error" class="error"></div></form>
   <button class="text-button" type="button" data-auth="${create?"login":"create"}">${create?"已經有帳號？使用 ID 登入":"建立新玩家帳號"}</button>
   <button class="text-button" type="button" data-auth="admin">管理員登入</button></div></div>`);
@@ -59,7 +59,7 @@ async function loadApp(){
 }
 function showCredentials(c){
   const modal=document.createElement("div");modal.className="credential-overlay";
-  modal.innerHTML=`<div class="credential-card"><h2>帳號建立成功</h2><p>請立刻保存以下資料。更換裝置登入時需要兩項資料。</p><div class="credential-row"><span>玩家 ID</span><strong>${esc(c.account_id)}</strong><button data-copy="${esc(c.account_id)}">複製</button></div><div class="credential-row"><span>恢復密碼</span><strong>${esc(c.recovery_code)}</strong><button data-copy="${esc(c.recovery_code)}">複製</button></div><p class="hint">恢復密碼只會顯示這一次，請勿傳給其他人。</p><button class="btn" id="credentials-close">我已保存</button></div>`;
+  modal.innerHTML=`<div class="credential-card"><h2>帳號建立成功</h2><p>請立刻保存你的玩家 ID。更換裝置時，只要輸入這組 ID 即可登入。</p><div class="credential-row"><span>玩家 ID（請妥善保存）</span><strong>${esc(c.account_id)}</strong><button data-copy="${esc(c.account_id)}">複製</button></div><p class="hint">知道這組 ID 的人可能登入你的帳號，請勿公開分享。</p><button class="btn" id="credentials-close">我已保存</button></div>`;
   document.body.appendChild(modal);
 }
 function nav(){document.querySelectorAll("#bottom-nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===state.page))}
@@ -120,13 +120,15 @@ document.addEventListener("submit",async e=>{
         const nickname=String(v.nickname||"").trim();if(!nickname)throw new Error("請輸入社群名字");
         const creds=await createPlayer(nickname);
         state.newCredentials=creds;
-        const email="player-"+creds.account_id.toLowerCase()+"@example.com";
-        const {error}=await supabase.auth.signInWithPassword({email,password:creds.recovery_code});
+        const {error}=await supabase.auth.verifyOtp({token_hash:creds.token_hash,type:"magiclink"});
         if(error){state.newCredentials=null;throw error;}
       }else if(state.authMode==="login"){
         const id=String(v.account_id||"").trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(id))throw new Error("玩家 ID 必須是 6 碼英數字");
-        const {error}=await supabase.auth.signInWithPassword({email:"player-"+id.toLowerCase()+"@example.com",password:v.recovery_code});
-        if(error)throw new Error("ID 或恢復密碼錯誤");
+        const response=await fetch(SUPABASE_URL+"/functions/v1/login-player",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},body:JSON.stringify({account_id:id})});
+        const result=await response.json().catch(()=>({error:"伺服器回應格式錯誤"}));
+        if(!response.ok)throw new Error(result.error||"登入失敗");
+        const {error}=await supabase.auth.verifyOtp({token_hash:result.token_hash,type:"magiclink"});
+        if(error)throw new Error("登入失敗，請稍後再試");
       }else{
         const {error}=await supabase.auth.signInWithPassword({email:v.email,password:v.password});
         if(error)throw error;
