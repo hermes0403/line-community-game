@@ -145,11 +145,11 @@ async function miningPage(){
   const dayDiff=(from,to)=>Math.max(0,Math.round((Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z"))/86400000));
   const pending=rows.reduce((sum,p)=>sum+dayDiff(p.last_collected_date,today)*Number(p.daily_income),0);
   const daily=rows.reduce((sum,p)=>sum+Number(p.daily_income),0);
-  const odds=[["一尾","36.36%",2],["二尾","29.09%",3],["三尾","18.18%",5],["四尾","9.55%",8],["五尾","4.09%",12],["六尾","1.24%",18],["七尾","0.86%",25],["八尾","0.59%",40],["九尾","0.04%",100]];
+
   shell(`<div class="container mining-container">
     <section class="mining-hero"><div class="eyebrow">MINING BASE</div><h1>⛏️ 挖掘基地</h1><p>培養挖掘寵物，累積每日鑽石收益。</p><div class="mining-stats"><div><small>寵物數量</small><strong>${rows.length} 隻</strong></div><div><small>每日總收益</small><strong>💎 ${fmt(daily)}</strong></div><div><small>待領取收益</small><strong>💎 ${fmt(pending)}</strong></div></div><button class="btn mining-collect" id="collect-mining" ${pending<=0?"disabled":""}>領取挖掘收益 · 💎 ${fmt(pending)}</button></section>
     <section class="panel"><div class="section-head"><div><h2>🎒 我的挖掘寵物</h2><p>每隻寵物獨立累積收益，領取時一次結算</p></div></div><div class="mining-pets">${rows.map(p=>`<article class="mining-pet tail-${p.tail}"><div class="mining-pet-icon">${"🦊".repeat(Math.min(p.tail,3))}</div><div><strong>${["","一尾","二尾","三尾","四尾","五尾","六尾","七尾","八尾","九尾"][p.tail]}</strong><p>每日 +💎 ${fmt(p.daily_income)}</p><small>已累積 ${dayDiff(p.last_collected_date,today)} 天</small></div></article>`).join("")||'<div class="empty">目前還沒有挖掘寵物，先孵化一顆狩獵蛋吧！</div>'}</div></section>
-    <section class="panel"><div class="section-head"><div><h2>🥚 狩獵蛋機率與收益</h2><p>每顆蛋固定 200 鑽石</p></div></div><div class="mining-odds">${odds.map((o,i)=>`<div class="mining-odds-row"><span>${o[0]}</span><span>${o[1]}</span><strong>每日 💎 ${o[2]}</strong></div>`).join("")}</div><p class="hint">收益依台灣時間每日累積；孵化當天不計收益，隔日起開始累積。未領取的收益會保留。</p></section>
+
   </div>`);
 }
 async function inventoryPage(){
