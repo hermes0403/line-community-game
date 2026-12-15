@@ -90,11 +90,13 @@ function showCredentials(c){
 }
 function nav(){document.querySelectorAll("#bottom-nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===state.page))}
 function render(){nav();if(state.page==="home")home();if(state.page==="tasks")tasksPage();if(state.page==="rank")rankPage();if(state.page==="shop")shopPage();if(state.page==="inventory")inventoryPage();if(state.page==="admin")adminPage()}
-function home(){
+async function home(){
+  const {data:homeItems}=await supabase.from("shop_inventory").select("id,product_name,purchased_at,used_at").eq("user_id",state.user.id).is("used_at",null).order("purchased_at",{ascending:false}).limit(200);
   shell(`<div class="container"><section class="welcome"><div class="eyebrow">WELCOME BACK</div><h1>${esc(state.profile.display_name)}，歡迎回來！</h1><p>完成社群任務、查看公告，和大家一起參與活動。</p></section>
   <div class="stats"><div class="stat"><span>累積鑽石</span><strong>💎 ${fmt(state.profile.score)}</strong></div><div class="stat"><span>玩家身份</span><strong style="font-size:17px">${isAdmin()?"管理員":"一般玩家"}</strong></div><div class="stat"><span>目前任務</span><strong>${state.tasks.length}</strong></div></div>
   <div class="section-head"><div><h2>📢 社群公告</h2><p>最新活動與重要消息</p></div></div><div class="list">${state.announcements.map(a=>`<div class="panel"><strong>${esc(a.title)}</strong><p class="muted" style="font-size:12px;white-space:pre-wrap">${esc(a.body)}</p></div>`).join("")||'<div class="empty">目前沒有公告</div>'}</div>
-  <div class="section-head"><div><h2>功能入口</h2><p>選擇想使用的功能</p></div></div><div class="grid"><button class="tile" data-page="inventory"><span class="tile-icon">🎒</span><span><strong>玩家背包</strong><small>查看已兌換的商品與道具</small></span></button></div>
+  <div class="section-head"><div><h2>🎒 玩家背包</h2></div></div>
+  <div class="inventory-grid">${(homeItems||[]).map(x=>`<button class="inventory-item" data-inventory-id="${x.id}"><span class="inventory-emoji">🎁</span><strong>${esc(x.product_name)}</strong></button>`).join("")||'<div class="empty">背包目前沒有可使用的道具</div>'}</div>
 </div>`);
 }
 async function tasksPage(){
@@ -104,7 +106,7 @@ async function tasksPage(){
   const wd=new Date(now.toLocaleString("en-US",{timeZone:"Asia/Taipei"}));wd.setDate(wd.getDate()-((wd.getDay()+6)%7));
   const week=wd.getFullYear()+"-"+String(wd.getMonth()+1).padStart(2,"0")+"-"+String(wd.getDate()).padStart(2,"0");
   const rows=state.tasks.map(t=>{const key=t.task_type==="login_milestone"?"lifetime":(t.period==="daily"?daily:week);const p=(progress||[]).find(x=>x.task_id===t.id&&x.period_key===key);return {...t,progress:p?.progress||0,claimed:!!p?.claimed_at}});
-  shell(`<div class="container"><div class="section-head"><div><h2>任務中心</h2><p>完成任務可獲得鑽石</p></div></div><div class="list">${rows.map(t=>`<div class="task"><div><div class="row" style="justify-content:flex-start"><strong>${esc(t.name)}</strong><span class="tag">${t.task_type==="login_milestone"?"累積登入":t.period==="daily"?"每日":"每週"}</span></div><p>${esc(t.description)} · 進度 ${t.progress}/${t.target_count}</p><p>完成獎勵：💎 ${fmt(t.reward_points)}</p></div><button class="btn ${t.claimed?"secondary":""}" data-claim="${t.id}" data-task-type="${t.task_type}" ${t.progress<t.target_count||t.claimed?"disabled":""}>${t.claimed?"已完成":t.progress>=t.target_count?"領取鑽石":"進行中"}</button></div>`).join("")||'<div class="empty">目前尚未發布任務</div>'}</div></div>`);
+  shell(`<div class="container"><div class="section-head"><div><h2>任務中心</h2><p>完成任務可獲得鑽石</p></div></div><div class="list">${rows.map(t=>`<div class="task"><div><div class="row" style="justify-content:flex-start"><strong>${esc(t.name)}</strong><span class="tag">${t.task_type==="login_milestone"?"累積登入":t.period==="daily"?"每日":"每週"}</span></div><p>${esc(t.task_type==="login_milestone"?`累積登入社群遊戲平台達 ${t.target_count} 天即可領取`:t.description)} · 進度 ${t.progress}/${t.target_count}</p><p>完成獎勵：💎 ${fmt(t.reward_points)}</p></div><button class="btn ${t.claimed?"secondary":""}" data-claim="${t.id}" data-task-type="${t.task_type}" ${t.progress<t.target_count||t.claimed?"disabled":""}>${t.claimed?"已完成":t.progress>=t.target_count?"領取鑽石":"進行中"}</button></div>`).join("")||'<div class="empty">目前尚未發布任務</div>'}</div></div>`);
 }
 async function shopPage(){
   const [{data:products,error:productError},{data:purchases,error:purchaseError}]=await Promise.all([
@@ -201,7 +203,7 @@ document.addEventListener("click",async e=>{
   const pg=e.target.closest("[data-page]");if(pg){state.page=pg.dataset.page;render();return}
   const copy=e.target.closest("[data-copy]");if(copy){await navigator.clipboard.writeText(copy.dataset.copy);toast("已複製");return}
   const inventory=e.target.closest("[data-inventory-id]");if(inventory){const {data,error}=await supabase.from("shop_inventory").select("id,product_name,used_at").eq("id",inventory.dataset.inventoryId).eq("user_id",state.user.id).single();if(error||data?.used_at){toast("這件道具目前無法使用");return}showInventoryModal(data.id,data.product_name);return}
-  const useItem=e.target.closest("[data-use-inventory]");if(useItem){useItem.disabled=true;try{const {data,error}=await supabase.rpc("use_shop_inventory_item",{p_inventory_id:useItem.dataset.useInventory});if(error)throw error;document.querySelector("#inventory-modal")?.remove();toast("已使用："+data.product_name);await inventoryPage()}catch(error){toast(error.message||"使用失敗");useItem.disabled=false}return}
+  const useItem=e.target.closest("[data-use-inventory]");if(useItem){useItem.disabled=true;try{const {data,error}=await supabase.rpc("use_shop_inventory_item",{p_inventory_id:useItem.dataset.useInventory});if(error)throw error;document.querySelector("#inventory-modal")?.remove();toast("已使用："+data.product_name);await home()}catch(error){toast(error.message||"使用失敗");useItem.disabled=false}return}
   if(e.target.closest("#inventory-cancel")){document.querySelector("#inventory-modal")?.remove();return}
   const buy=e.target.closest("[data-buy-shop]");
   if(buy){if(!confirm("確定使用鑽石兌換這項商品？"))return;buy.disabled=true;try{const {data,error}=await supabase.rpc("buy_shop_product",{p_product_id:buy.dataset.buyShop});if(error)throw error;toast("兌換成功，已扣除 "+fmt(data.price_paid)+" 鑽石");await loadApp();state.page="shop";await shopPage()}catch(error){toast(error.message||"兌換失敗");buy.disabled=false}return}
