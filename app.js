@@ -89,7 +89,7 @@ function showCredentials(c){
   document.body.appendChild(modal);
 }
 function nav(){document.querySelectorAll("#bottom-nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===state.page))}
-function render(){nav();if(state.page==="home")home();if(state.page==="tasks")tasksPage();if(state.page==="rank")rankPage();if(state.page==="shop")shopPage();if(state.page==="inventory")inventoryPage();if(state.page==="admin")adminPage()}
+function render(){nav();if(state.page==="home")home();if(state.page==="tasks")tasksPage();if(state.page==="rank")rankPage();if(state.page==="shop")shopPage();if(state.page==="mining")miningPage();if(state.page==="inventory")inventoryPage();if(state.page==="admin")adminPage()}
 async function home(){
   const {data:homeItems}=await supabase.from("shop_inventory").select("id,product_name,purchased_at,used_at").eq("user_id",state.user.id).is("used_at",null).order("purchased_at",{ascending:false}).limit(200);
   shell(`<div class="container"><section class="welcome"><div class="eyebrow">WELCOME BACK</div><h1>${esc(state.profile.display_name)}，歡迎回來！</h1><p>完成社群任務、查看公告，和大家一起參與活動。</p></section>
@@ -131,6 +131,22 @@ async function shopPage(){
   <div class="list">${(purchases||[]).map(p=>`<div class="record"><div><strong>${esc(p.product_name)}</strong><p class="muted">${new Date(p.created_at).toLocaleString("zh-TW")}</p></div><b>−💎 ${fmt(p.price_paid)}</b></div>`).join("")||'<div class="empty">目前沒有購買紀錄</div>'}</div></div>`);
 }
 
+async function miningPage(){
+  const {data:pets,error}=await supabase.from("mining_pets").select("id,tail,daily_income,acquired_at,last_collected_date").eq("user_id",state.user.id).order("acquired_at",{ascending:false}).limit(300);
+  if(error){shell('<div class="container"><div class="empty">挖掘基地讀取失敗：'+esc(error.message)+'</div></div>');return}
+  const rows=pets||[];
+  const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Taipei"});
+  const dayDiff=(from,to)=>Math.max(0,Math.round((Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z"))/86400000));
+  const pending=rows.reduce((sum,p)=>sum+dayDiff(p.last_collected_date,today)*Number(p.daily_income),0);
+  const daily=rows.reduce((sum,p)=>sum+Number(p.daily_income),0);
+  const odds=[["一尾","36.36%",2],["二尾","29.09%",3],["三尾","18.18%",5],["四尾","9.55%",8],["五尾","4.09%",12],["六尾","1.24%",18],["七尾","0.86%",25],["八尾","0.59%",40],["九尾","0.04%",100]];
+  shell(`<div class="container mining-container">
+    <section class="mining-hero"><div class="eyebrow">MINING BASE</div><h1>⛏️ 挖掘基地</h1><p>培養挖掘寵物，累積每日鑽石收益。</p><div class="mining-stats"><div><small>寵物數量</small><strong>${rows.length} 隻</strong></div><div><small>每日總收益</small><strong>💎 ${fmt(daily)}</strong></div><div><small>待領取收益</small><strong>💎 ${fmt(pending)}</strong></div></div><button class="btn mining-collect" id="collect-mining" ${pending<=0?"disabled":""}>領取挖掘收益 · 💎 ${fmt(pending)}</button></section>
+    <section class="mining-egg panel"><div class="mining-egg-art">🥚</div><div class="mining-egg-info"><span class="tag">永久收益寵物</span><h2>九尾挖掘蛋</h2><p>孵化後獲得一隻挖掘寵物，永久產生每日鑽石。</p><div class="mining-price">💎 200</div><button class="btn" id="buy-mining-egg">購買並孵化</button></div></section>
+    <section class="panel"><div class="section-head"><div><h2>🎒 我的挖掘寵物</h2><p>每隻寵物獨立累積收益，領取時一次結算</p></div></div><div class="mining-pets">${rows.map(p=>`<article class="mining-pet tail-${p.tail}"><div class="mining-pet-icon">${"🦊".repeat(Math.min(p.tail,3))}</div><div><strong>${["","一尾","二尾","三尾","四尾","五尾","六尾","七尾","八尾","九尾"][p.tail]}</strong><p>每日 +💎 ${fmt(p.daily_income)}</p><small>已累積 ${dayDiff(p.last_collected_date,today)} 天</small></div></article>`).join("")||'<div class="empty">目前還沒有挖掘寵物，先孵化一顆九尾挖掘蛋吧！</div>'}</div></section>
+    <section class="panel"><div class="section-head"><div><h2>🥚 九尾蛋機率與收益</h2><p>每顆蛋固定 200 鑽石</p></div></div><div class="mining-odds">${odds.map((o,i)=>`<div class="mining-odds-row"><span>${o[0]}</span><span>${o[1]}</span><strong>每日 💎 ${o[2]}</strong></div>`).join("")}</div><p class="hint">收益依台灣時間每日累積；孵化當天不計收益，隔日起開始累積。未領取的收益會保留。</p></section>
+  </div>`);
+}
 async function inventoryPage(){
   const {data:items,error}=await supabase.from("shop_inventory").select("id,product_name,purchased_at,used_at").eq("user_id",state.user.id).order("purchased_at",{ascending:false}).limit(200);
   if(error){shell('<div class="container"><div class="empty">背包讀取失敗：'+esc(error.message)+'</div></div>');return}
@@ -225,6 +241,8 @@ const formObj=f=>Object.fromEntries(new FormData(f).entries());
 document.addEventListener("click",async e=>{
   const auth=e.target.closest("[data-auth]");if(auth){const mode=auth.dataset.auth;if(mode==="admin")showAdminLogin();else showAuth(mode);return}
   const pg=e.target.closest("[data-page]");if(pg){state.page=pg.dataset.page;render();return}
+  const buyMining=e.target.closest("#buy-mining-egg");if(buyMining){if(!confirm("確定花費 200 鑽石孵化九尾挖掘蛋？"))return;buyMining.disabled=true;try{const {data,error}=await supabase.rpc("buy_mining_egg");if(error)throw error;toast("孵化成功！獲得 "+["","一尾","二尾","三尾","四尾","五尾","六尾","七尾","八尾","九尾"][data.tail]+"，每日 +"+data.daily_income+" 鑽石");await loadApp();state.page="mining";await miningPage()}catch(error){toast(error.message||"孵化失敗");buyMining.disabled=false}return}
+  const collectMining=e.target.closest("#collect-mining");if(collectMining){collectMining.disabled=true;try{const {data,error}=await supabase.rpc("collect_mining_income");if(error)throw error;toast("領取成功！獲得 "+fmt(data.collected)+" 鑽石");await loadApp();state.page="mining";await miningPage()}catch(error){toast(error.message||"領取失敗");collectMining.disabled=false}return}
   const copy=e.target.closest("[data-copy]");if(copy){await navigator.clipboard.writeText(copy.dataset.copy);toast("已複製");return}
   const inventory=e.target.closest("[data-inventory-id]");if(inventory){const {data,error}=await supabase.from("shop_inventory").select("id,product_name,used_at").eq("id",inventory.dataset.inventoryId).eq("user_id",state.user.id).single();if(error||data?.used_at){toast("這件道具目前無法使用");return}showInventoryModal(data.id,data.product_name);return}
   const useItem=e.target.closest("[data-use-inventory]");if(useItem){useItem.disabled=true;try{const {data,error}=await supabase.rpc("use_shop_inventory_item",{p_inventory_id:useItem.dataset.useInventory});if(error)throw error;document.querySelector("#inventory-modal")?.remove();toast("已使用："+data.product_name);await home()}catch(error){toast(error.message||"使用失敗");useItem.disabled=false}return}
