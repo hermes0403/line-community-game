@@ -4,33 +4,144 @@ const SUPABASE_URL = "https://xpetopmtaloqxjrhjvpw.supabase.co";
 const SUPABASE_KEY = "sb_publishable_mx_nm8bUTJvUbC8AyScqSQ_wDKANUxF";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (s) => document.querySelector(s);
-const state = { user:null, profile:null, page:"home", pools:[], products:[], tasks:[], selectedPool:null, authMode:"quick" };
+const state = { user:null, profile:null, page:"home", tasks:[], announcements:[], products:[], authMode:"create", newCredentials:null, loading:false };
 const esc = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = n => Number(n||0).toLocaleString("zh-TW");
 function toast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
-function date(v){return v?new Date(v).toLocaleString("zh-TW",{timeZone:"Asia/Taipei"}):"未設定"}
-function isAdmin(){return state.profile?.role==="admin"}
 function shell(html){$("#main").innerHTML=html}
-function showAuth(){ $( "#bottom-nav" ).hidden=true; $( "#account-area" ).innerHTML=""; shell(`<div class="auth-wrap"><div class="auth-card"><div class="eyebrow">COMMUNITY GAME</div><h1>請輸入你的社群名字</h1><p>不用註冊帳號，也不用設定密碼，輸入名字就能開始玩。</p><form id="auth-form" class="form"><div class="field"><label>社群名字</label><input name="nickname" maxlength="20" required autocomplete="nickname" placeholder="輸入你在 LINE 社群使用的名字"></div><button class="btn" type="submit">進入社群遊戲</button><div id="auth-error" class="error"></div></form><p class="hint">免密碼快速進入。請留意：清除瀏覽器資料或更換裝置，可能會無法找回這個玩家身分。</p><button class="text-button" type="button" data-auth="login">管理員／已有帳號登入</button></div></div>`)}
-function showAccountLogin(){ $( "#bottom-nav" ).hidden=true; $( "#account-area" ).innerHTML=""; shell(`<div class="auth-wrap"><div class="auth-card"><div class="eyebrow">ACCOUNT LOGIN</div><h1>管理員／已有帳號登入</h1><p>一般玩家請返回，輸入社群名字即可進入。</p><form id="auth-form" class="form"><div class="field"><label>電子郵件</label><input name="email" type="email" required autocomplete="email" placeholder="name@example.com"></div><div class="field"><label>密碼</label><input name="password" type="password" required autocomplete="current-password" placeholder="輸入原有密碼"></div><button class="btn" type="submit">登入</button><div id="auth-error" class="error"></div></form><button class="text-button" type="button" data-auth="quick">返回社群名字登入</button></div></div>`)}
-
-async function boot(){const {data:{session}}=await supabase.auth.getSession(); if(session){state.user=session.user;await loadApp()}else showAuth();supabase.auth.onAuthStateChange(async(_event,session)=>{state.user=session?.user||null;if(state.user)await loadApp();else showAuth()})}
-async function loadApp(){const {data:profile,error}=await supabase.from("profiles").select("*").eq("user_id",state.user.id).maybeSingle();if(error){shell('<div class="empty">讀取玩家資料失敗：'+esc(error.message)+'</div>');return}state.profile=profile;await Promise.all([loadProducts(),loadPools(),loadTasks()]);$("#bottom-nav").hidden=false;$("#account-area").innerHTML=`<div class="account"><span class="email">${esc(profile?.display_name||"玩家")}</span>${isAdmin()?'<span class="admin-badge">管理員</span>':state.user.is_anonymous?'<span class="admin-badge">免密碼玩家</span>':""}${state.user.is_anonymous?"":'<button id="logout">登出</button>'}</div>`;render()}
-async function loadProducts(){const {data}=await supabase.from("shop_products").select("*").eq("active",true).order("sort_order");state.products=data||[]}
-async function loadPools(){const {data}=await supabase.from("lottery_pools").select("*,lottery_prizes(*)").in("status",["open","closed"]).order("created_at",{ascending:false});state.pools=data||[]}
-async function loadTasks(){const {data}=await supabase.from("tasks").select("*").eq("active",true).order("created_at");state.tasks=data||[]}
+function isAdmin(){return state.profile?.role==="admin"}
+function showAuth(mode="create"){
+  state.authMode=mode;$("#bottom-nav").hidden=true;$("#account-area").innerHTML="";
+  const create=mode==="create";
+  shell(`<div class="auth-wrap"><div class="auth-card"><div class="eyebrow">COMMUNITY GAME</div><h1>${create?"建立玩家帳號":"玩家帳號登入"}</h1><p>${create?"第一次使用請建立帳號，系統會產生專屬 6 碼 ID。":"輸入你的 6 碼 ID 和恢復密碼，即可在其他裝置登入。"}</p>
+  <form id="auth-form" class="form">
+  ${create?'<div class="field"><label>社群名字</label><input name="nickname" maxlength="20" required autocomplete="nickname" placeholder="輸入你在 LINE 社群使用的名字"></div>':'<div class="field"><label>玩家 ID（6 碼）</label><input name="account_id" minlength="6" maxlength="6" required autocapitalize="characters" placeholder="例如 A1B2C3"></div><div class="field"><label>恢復密碼</label><input name="recovery_code" type="password" minlength="8" required autocomplete="current-password" placeholder="建立帳號時取得的恢復密碼"></div>'}
+  <button class="btn" type="submit">${create?"建立帳號":"登入"}</button><div id="auth-error" class="error"></div></form>
+  <button class="text-button" type="button" data-auth="${create?"login":"create"}">${create?"已經有帳號？使用 ID 登入":"建立新玩家帳號"}</button>
+  <button class="text-button" type="button" data-auth="admin">管理員登入</button></div></div>`);
+}
+function showAdminLogin(){
+  state.authMode="admin";$("#bottom-nav").hidden=true;$("#account-area").innerHTML="";
+  shell(`<div class="auth-wrap"><div class="auth-card"><div class="eyebrow">ADMIN LOGIN</div><h1>管理員登入</h1><p>管理員必須使用原有的管理員電子郵件與密碼驗證。</p><form id="auth-form" class="form"><div class="field"><label>電子郵件</label><input name="email" type="email" required autocomplete="username"></div><div class="field"><label>密碼</label><input name="password" type="password" required autocomplete="current-password"></div><button class="btn" type="submit">登入管理員</button><div id="auth-error" class="error"></div></form><button class="text-button" type="button" data-auth="login">返回玩家登入</button></div></div>`);
+}
+async function createPlayer(nickname){
+  const response=await fetch(SUPABASE_URL+"/functions/v1/create-player",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},body:JSON.stringify({nickname})});
+  const data=await response.json().catch(()=>({error:"伺服器回應格式錯誤"}));
+  if(!response.ok)throw new Error(data.error||"建立帳號失敗");
+  return data;
+}
+async function boot(){
+  const {data:{session}}=await supabase.auth.getSession();
+  if(session){state.user=session.user;await loadApp()}else showAuth();
+  supabase.auth.onAuthStateChange(async(_event,session)=>{
+    state.user=session?.user||null;
+    if(state.user){if(!state.loading)await loadApp()}else{state.profile=null;showAuth()}
+  });
+}
+async function loadApp(){
+  if(state.loading)return;state.loading=true;
+  try{
+    const {data:profile,error}=await supabase.from("profiles").select("user_id,display_name,role,account_id,score").eq("user_id",state.user.id).maybeSingle();
+    if(error||!profile){shell('<div class="empty">讀取玩家資料失敗：'+esc(error?.message||"找不到玩家資料")+'</div>');return}
+    state.profile=profile;
+    const [tasks,announcements,products]=await Promise.all([
+      supabase.from("tasks").select("*").eq("active",true).order("created_at"),
+      supabase.from("announcements").select("*").eq("active",true).order("created_at",{ascending:false}).limit(10),
+      supabase.from("shop_products").select("id,name,description,active,sort_order").eq("active",true).order("sort_order")
+    ]);
+    state.tasks=tasks.data||[];state.announcements=announcements.data||[];state.products=products.data||[];
+    $("#bottom-nav").hidden=false;
+    const shownId=isAdmin()?"110403":(profile.account_id||"尚未設定");
+    $("#account-area").innerHTML=`<div class="account"><span class="email">${esc(profile.display_name||"玩家")} · ID ${esc(shownId)}</span>${isAdmin()?'<span class="admin-badge">管理員</span>':''}<button id="logout">登出</button></div>`;
+    render();
+    if(state.newCredentials){showCredentials(state.newCredentials);state.newCredentials=null}
+  }finally{state.loading=false}
+}
+function showCredentials(c){
+  const modal=document.createElement("div");modal.className="credential-overlay";
+  modal.innerHTML=`<div class="credential-card"><h2>帳號建立成功</h2><p>請立刻保存以下資料。更換裝置登入時需要兩項資料。</p><div class="credential-row"><span>玩家 ID</span><strong>${esc(c.account_id)}</strong><button data-copy="${esc(c.account_id)}">複製</button></div><div class="credential-row"><span>恢復密碼</span><strong>${esc(c.recovery_code)}</strong><button data-copy="${esc(c.recovery_code)}">複製</button></div><p class="hint">恢復密碼只會顯示這一次，請勿傳給其他人。</p><button class="btn" id="credentials-close">我已保存</button></div>`;
+  document.body.appendChild(modal);
+}
 function nav(){document.querySelectorAll("#bottom-nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===state.page))}
-function render(){nav();if(state.page==="home")home();if(state.page==="tasks")tasksPage();if(state.page==="draw")drawPage();if(state.page==="records")recordsPage();if(state.page==="rank")rankPage();if(state.page==="admin")adminPage()}
-function home(){const p=state.profile||{};shell(`<div class="container"><section class="welcome"><div class="eyebrow">WELCOME BACK</div><h1>${esc(p.display_name||"玩家")}，今天想玩點什麼？</h1><p>完成任務、累積代幣，參加社群抽獎活動。</p></section><div class="stats"><div class="stat"><span>目前代幣</span><strong>🪙 ${fmt(p.coins)}</strong></div><div class="stat"><span>抽獎次數</span><strong>🎟️ ${fmt(p.draw_tickets)}</strong></div><div class="stat"><span>玩家身份</span><strong style="font-size:17px">${isAdmin()?"管理員":"一般玩家"}</strong></div></div><div class="section-head"><div><h2>遊戲入口</h2><p>選擇想使用的功能</p></div></div><div class="grid"><button class="tile" data-go="shop"><span class="tile-icon">🏪</span><span><strong>商店</strong><small>購買抽獎次數及活動商品</small></span></button><button class="tile" data-page="draw"><span class="tile-icon">🎟️</span><span><strong>抽獎</strong><small>查看目前開放的抽獎池</small></span></button><button class="tile" data-page="tasks"><span class="tile-icon">☑️</span><span><strong>每日／每週任務</strong><small>完成任務領取代幣</small></span></button><button class="tile" data-page="rank"><span class="tile-icon">🏆</span><span><strong>代幣排行榜</strong><small>查看前 10 名玩家</small></span></button>${isAdmin()?'<button class="tile" data-page="admin"><span class="tile-icon">⚙️</span><span><strong>管理員面板</strong><small>管理商品、抽獎池、任務與玩家</small></span></button>':""}</div><div id="shop-area"></div></div>`);$("#shop-area").innerHTML="";document.querySelector('[data-go="shop"]')?.addEventListener("click",()=>{const el=$("#shop-area");el.innerHTML=`<div class="section-head"><div><h2>🏪 商店</h2><p>選擇商品並使用代幣購買</p></div></div><div class="list">${state.products.map(x=>`<div class="panel row"><div><strong>${esc(x.name)}</strong><p class="muted" style="font-size:11px;margin:5px 0">${esc(x.description)} · ${fmt(x.price_coins)} 代幣</p></div><button class="btn" data-buy="${x.id}">購買</button></div>`).join("")||'<div class="empty">目前沒有上架商品</div>'}</div>`;el.scrollIntoView({behavior:"smooth"});});}
-async function tasksPage(){const {data:progress}=await supabase.from("task_progress").select("*").eq("user_id",state.user.id);const now=new Date();const daily=now.toLocaleDateString("en-CA",{timeZone:"Asia/Taipei"});const weekDate=new Date(now.toLocaleString("en-US",{timeZone:"Asia/Taipei"}));weekDate.setDate(weekDate.getDate()-((weekDate.getDay()+6)%7));const week=weekDate.getFullYear()+"-"+String(weekDate.getMonth()+1).padStart(2,"0")+"-"+String(weekDate.getDate()).padStart(2,"0");const rows=state.tasks.map(t=>{const key=t.period==="daily"?daily:week;const pr=(progress||[]).find(x=>x.task_id===t.id&&x.period_key===key);return {...t,pr,done:(pr?.progress||0)>=t.target_count,claimed:!!pr?.claimed_at}});shell(`<div class="container"><div class="section-head"><div><h2>任務中心</h2><p>完成任務後即可領取代幣獎勵</p></div></div><div class="list">${rows.map(t=>`<div class="task"><div><div class="row" style="justify-content:flex-start"><strong>${esc(t.name)}</strong><span class="tag">${t.period==="daily"?"每日":"每週"}</span></div><p>${esc(t.description)} · 進度 ${t.pr?.progress||0}/${t.target_count}</p><p>獎勵：🪙 ${fmt(t.reward_coins)}</p></div><button class="btn ${t.claimed?"secondary":""}" data-claim="${t.id}" ${!t.done||t.claimed?"disabled":""}>${t.claimed?"已領取":t.done?"領取":"進行中"}</button></div>`).join("")||'<div class="empty">目前尚未發布任務</div>'}</div></div>`)}
-function drawPage(){shell(`<div class="container"><div class="section-head"><div><h2>抽獎中心</h2><p>每次抽獎會消耗 1 次抽獎機會及指定代幣</p></div></div>${state.pools.map(p=>`<section class="pool"><div class="row"><h3>${esc(p.name)}</h3><span class="tag">${p.status==="open"?"開放中":"已截止"}</span></div><p>${esc(p.description||"")}<br>每次消耗：🪙 ${fmt(p.coin_cost)} · 開放：${date(p.opens_at)} · 截止：${date(p.closes_at)}</p><div class="prizes">${(p.lottery_prizes||[]).map(z=>`<span class="prize">${esc(z.name)} × ${z.remaining}/${z.quantity}</span>`).join("")}</div><button class="btn" data-draw="${p.id}" ${p.status!=="open"?"disabled":""}>抽一次</button></section>`).join("")||'<div class="empty">目前沒有開放的抽獎池</div>'}</div>`)}
-async function recordsPage(){const [a,b]=await Promise.all([supabase.from("purchase_records").select("*").eq("user_id",state.user.id).order("created_at",{ascending:false}).limit(30),supabase.from("draw_records").select("*").eq("user_id",state.user.id).order("created_at",{ascending:false}).limit(30)]);shell(`<div class="container"><div class="section-head"><div><h2>我的紀錄</h2><p>最近 30 筆購買及抽獎紀錄</p></div></div><h3>抽獎紀錄</h3><div class="list">${(b.data||[]).map(x=>`<div class="record"><div><strong>🎉 ${esc(x.prize_name)}</strong><p>${esc(x.pool_name)} · ${date(x.created_at)}</p></div></div>`).join("")||'<div class="empty">尚無抽獎紀錄</div>'}</div><div class="divider"></div><h3>購買紀錄</h3><div class="list">${(a.data||[]).map(x=>`<div class="record"><div><strong>🎟️ ${esc(x.product_name)} × ${x.quantity}</strong><p>${date(x.created_at)}</p></div><span class="tag">${fmt(x.total_coins)} 代幣</span></div>`).join("")||'<div class="empty">尚無購買紀錄</div>'}</div></div>`)}
-async function rankPage(){const {data}=await supabase.from("profiles").select("display_name,coins").order("coins",{ascending:false}).limit(10);shell(`<div class="container"><div class="section-head"><div><h2>🏆 代幣排行榜</h2><p>目前代幣數量前 10 名</p></div></div><div class="list">${(data||[]).map((x,i)=>`<div class="record"><div class="row" style="justify-content:flex-start"><span class="tag">#${i+1}</span><strong>${esc(x.display_name)}</strong></div><strong>🪙 ${fmt(x.coins)}</strong></div>`).join("")||'<div class="empty">暫無排行榜資料</div>'}</div></div>`)}
-function adminPage(){if(!isAdmin()){state.page="home";return home()}shell(`<div class="container"><div class="section-head"><div><h2>管理員面板</h2><p>只有資料庫中 role=admin 的帳號能使用</p></div></div><section class="admin-section"><h3>🎟️ 商店商品價格</h3><div class="list">${state.products.map(p=>`<form class="row product-form" data-product="${p.id}"><strong>${esc(p.name)}</strong><input name="price" type="number" min="0" value="${p.price_coins}" style="width:100px;background:#12111d;color:white;border:1px solid #403b59;border-radius:9px;padding:9px"><button class="btn secondary">儲存</button></form>`).join("")||"沒有商品"}</div></section><section class="admin-section"><h3>🎁 建立抽獎池</h3><form id="pool-form" class="form two"><div class="field"><label>抽獎池名稱</label><input name="name" required></div><div class="field"><label>每次消耗代幣</label><input name="coin_cost" type="number" min="0" value="0" required></div><div class="field full"><label>活動說明</label><textarea name="description"></textarea></div><div class="field"><label>開放時間</label><input name="opens_at" type="datetime-local"></div><div class="field"><label>截止時間</label><input name="closes_at" type="datetime-local"></div><div class="field"><label>正式抽獎時間（選填）</label><input name="draw_at" type="datetime-local"></div><div class="field"><label>狀態</label><select name="status"><option value="draft">草稿</option><option value="open">開放抽獎</option></select></div><button class="btn full">建立抽獎池</button></form><p class="hint">建立後可在下方為抽獎池新增獎品。</p></section><section class="admin-section"><h3>📦 抽獎池獎品管理</h3>${state.pools.map(p=>`<div class="panel"><strong>${esc(p.name)}</strong><form class="form two prize-form" data-pool="${p.id}" style="margin-top:12px"><div class="field"><label>獎品名稱</label><input name="name" required></div><div class="field"><label>數量</label><input name="quantity" type="number" min="1" value="1"></div><div class="field"><label>權重（越高越容易抽中）</label><input name="weight" type="number" min="1" value="1"></div><div class="field"><label>說明</label><input name="description"></div><button class="btn secondary full">新增獎品</button></form><p class="hint">目前：${(p.lottery_prizes||[]).map(z=>esc(z.name)+"（剩 "+z.remaining+"）").join("、")||"尚無獎品"}</p></div>`).join("")||'<p class="hint">先建立抽獎池。</p>'}</section><section class="admin-section"><h3>☑️ 建立任務</h3><form id="task-form" class="form two"><div class="field"><label>任務名稱</label><input name="name" required></div><div class="field"><label>週期</label><select name="period"><option value="daily">每日</option><option value="weekly">每週</option></select></div><div class="field full"><label>任務說明</label><input name="description"></div><div class="field"><label>獎勵代幣</label><input name="reward_coins" type="number" min="0" value="10"></div><div class="field"><label>完成目標次數</label><input name="target_count" type="number" min="1" value="1"></div><button class="btn full">建立任務</button></form><p class="hint">目前任務進度類型預設為人工核發，由管理員更新玩家進度。</p></section><section class="admin-section"><h3>🪙 調整玩家代幣</h3><form id="coin-form" class="form two"><div class="field full"><label>玩家 User ID（UUID）</label><input name="user_id" required placeholder="從玩家資料取得 UUID"></div><div class="field"><label>調整數量（可填負數）</label><input name="amount" type="number" required></div><div class="field"><label>原因</label><input name="reason" required></div><button class="btn full">確認調整</button></form><p class="hint">此操作會留下代幣交易紀錄。</p></section><section class="admin-section"><h3>🧩 手動更新任務進度</h3><form id="progress-form" class="form"><div class="field"><label>任務</label><select name="task_id">${state.tasks.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></div><div class="field"><label>玩家 User ID</label><input name="user_id" required></div><div class="field"><label>目前進度</label><input name="progress" type="number" min="0" required></div><button class="btn">更新進度</button></form></section><section class="admin-section"><h3>👥 玩家清單</h3><div id="player-list" class="list"><p class="hint">讀取玩家資料中…</p></div></section></div>`) ;loadAdminPlayers()}
-async function loadAdminPlayers(){const box=$("#player-list");if(!box)return;const {data,error}=await supabase.from("profiles").select("user_id,display_name,coins,role").order("coins",{ascending:false}).limit(100);if(error){box.innerHTML='<p class="error">'+esc(error.message)+'</p>';return}box.innerHTML=(data||[]).map(p=>'<div class="record"><div><strong>'+esc(p.display_name)+(p.role==="admin"?' <span class="admin-badge">管理員</span>':"")+'</strong><p>🪙 '+fmt(p.coins)+' · '+esc(p.user_id)+'</p></div><button class="btn secondary" data-copy-id="'+esc(p.user_id)+'">複製 ID</button></div>').join("")||'<p class="hint">目前沒有玩家資料。</p>'}
-function formObj(form){return Object.fromEntries(new FormData(form).entries())}
-function dt(v){return v?new Date(v).toISOString():null}
-document.addEventListener("click",async e=>{const copy=e.target.closest("[data-copy-id]");if(copy){await navigator.clipboard.writeText(copy.dataset.copyId);toast("已複製玩家 ID");return}const auth=e.target.closest("[data-auth]");if(auth){state.authMode=auth.dataset.auth;if(state.authMode==="login")showAccountLogin();else showAuth();return}const pg=e.target.closest("[data-page]");if(pg){state.page=pg.dataset.page;render();return}if(e.target.closest("#logout")){await supabase.auth.signOut();return}const buy=e.target.closest("[data-buy]");if(buy){buy.disabled=true;const {data,error}=await supabase.rpc("buy_draw_tickets",{p_product_id:buy.dataset.buy,p_quantity:1});if(error)toast(error.message);else{toast("購買成功，已增加抽獎次數");await loadApp()}return}const draw=e.target.closest("[data-draw]");if(draw){draw.disabled=true;const {data,error}=await supabase.rpc("draw_from_pool",{p_pool_id:draw.dataset.draw});if(error)toast(error.message);else{toast("恭喜抽中："+data.prize);await loadApp();state.page="draw";render()}return}const claim=e.target.closest("[data-claim]");if(claim){claim.disabled=true;const {error}=await supabase.rpc("claim_task_reward",{p_task_id:claim.dataset.claim});if(error)toast(error.message);else{toast("任務獎勵已領取");await loadApp();state.page="tasks";await tasksPage()}return}});
-document.addEventListener("submit",async e=>{const f=e.target;if(f.id==="auth-form"){e.preventDefault();const v=formObj(f);const err=$("#auth-error");const submit=f.querySelector("button[type=submit]");err.textContent="";submit.disabled=true;let result;if(state.authMode==="login"){result=await supabase.auth.signInWithPassword({email:v.email,password:v.password})}else{const nickname=String(v.nickname||"").trim();if(!nickname){err.textContent="請輸入社群名字";submit.disabled=false;return}result=await supabase.auth.signInAnonymously({options:{data:{display_name:nickname}}})}submit.disabled=false;if(result.error){err.textContent=state.authMode==="login"?result.error.message:"無法快速進入："+result.error.message+"。請確認 Supabase 已啟用 Anonymous Sign-Ins。"}else toast("進入成功");return}if(f.classList.contains("product-form")){e.preventDefault();const {error}=await supabase.from("shop_products").update({price_coins:Number(f.price.value)}).eq("id",f.dataset.product);toast(error?.message||"商品價格已更新");await loadApp();state.page="admin";render();return}if(f.id==="pool-form"){e.preventDefault();const v=formObj(f);const {error}=await supabase.from("lottery_pools").insert({name:v.name,description:v.description,coin_cost:Number(v.coin_cost),opens_at:dt(v.opens_at),closes_at:dt(v.closes_at),draw_at:dt(v.draw_at),status:v.status,created_by:state.user.id});toast(error?.message||"抽獎池已建立");await loadApp();state.page="admin";render();return}if(f.classList.contains("prize-form")){e.preventDefault();const v=formObj(f);const {error}=await supabase.from("lottery_prizes").insert({pool_id:f.dataset.pool,name:v.name,description:v.description,quantity:Number(v.quantity),remaining:Number(v.quantity),weight:Number(v.weight)});toast(error?.message||"獎品已新增");await loadApp();state.page="admin";render();return}if(f.id==="task-form"){e.preventDefault();const v=formObj(f);const {error}=await supabase.from("tasks").insert({name:v.name,description:v.description,period:v.period,reward_coins:Number(v.reward_coins),target_count:Number(v.target_count),task_type:"manual"});toast(error?.message||"任務已建立");await loadApp();state.page="admin";render();return}if(f.id==="coin-form"){e.preventDefault();const v=formObj(f);const {error}=await supabase.rpc("admin_adjust_coins",{p_user_id:v.user_id,p_amount:Number(v.amount),p_reason:v.reason});toast(error?.message||"代幣已調整");f.reset();return}if(f.id==="progress-form"){e.preventDefault();const v=formObj(f);const {error}=await supabase.rpc("admin_set_task_progress",{p_task_id:v.task_id,p_user_id:v.user_id,p_progress:Number(v.progress)});toast(error?.message||"任務進度已更新");return}});
-supabase.auth.onAuthStateChange(()=>{});
-boot().catch(e=>{shell('<div class="empty">啟動失敗：'+esc(e.message)+'</div>')});
+function render(){nav();if(state.page==="home")home();if(state.page==="tasks")tasksPage();if(state.page==="rank")rankPage();if(state.page==="admin")adminPage()}
+function home(){
+  shell(`<div class="container"><section class="welcome"><div class="eyebrow">WELCOME BACK</div><h1>${esc(state.profile.display_name)}，歡迎回來！</h1><p>完成社群任務、查看公告，和大家一起參與活動。</p></section>
+  <div class="stats"><div class="stat"><span>累積積分</span><strong>⭐ ${fmt(state.profile.score)}</strong></div><div class="stat"><span>玩家身份</span><strong style="font-size:17px">${isAdmin()?"管理員":"一般玩家"}</strong></div><div class="stat"><span>目前任務</span><strong>${state.tasks.length}</strong></div></div>
+  <div class="section-head"><div><h2>📢 社群公告</h2><p>最新活動與重要消息</p></div></div><div class="list">${state.announcements.map(a=>`<div class="panel"><strong>${esc(a.title)}</strong><p class="muted" style="font-size:12px;white-space:pre-wrap">${esc(a.body)}</p></div>`).join("")||'<div class="empty">目前沒有公告</div>'}</div>
+  <div class="section-head"><div><h2>功能入口</h2><p>選擇想使用的功能</p></div></div><div class="grid"><button class="tile" data-page="tasks"><span class="tile-icon">☑️</span><span><strong>每日／每週任務</strong><small>查看任務與完成進度</small></span></button><button class="tile" data-page="rank"><span class="tile-icon">🏆</span><span><strong>積分排行榜</strong><small>查看前 10 名玩家</small></span></button>${isAdmin()?'<button class="tile" data-page="admin"><span class="tile-icon">⚙️</span><span><strong>管理員面板</strong><small>管理公告、任務及玩家</small></span></button>':""}</div>
+  ${state.products.length?'<div class="section-head"><div><h2>📦 社群資訊</h2><p>目前提供的項目資訊</p></div></div><div class="list">'+state.products.map(p=>'<div class="panel"><strong>'+esc(p.name)+'</strong><p class="muted" style="font-size:12px">'+esc(p.description||"")+'</p></div>').join("")+'</div>':""}</div>`);
+}
+async function tasksPage(){
+  const {data:progress,error}=await supabase.from("task_progress").select("task_id,period_key,progress,claimed_at").eq("user_id",state.user.id);
+  if(error){shell('<div class="empty">讀取任務進度失敗：'+esc(error.message)+'</div>');return}
+  const now=new Date();const daily=now.toLocaleDateString("en-CA",{timeZone:"Asia/Taipei"});
+  const wd=new Date(now.toLocaleString("en-US",{timeZone:"Asia/Taipei"}));wd.setDate(wd.getDate()-((wd.getDay()+6)%7));
+  const week=wd.getFullYear()+"-"+String(wd.getMonth()+1).padStart(2,"0")+"-"+String(wd.getDate()).padStart(2,"0");
+  const rows=state.tasks.map(t=>{const key=t.period==="daily"?daily:week;const p=(progress||[]).find(x=>x.task_id===t.id&&x.period_key===key);return {...t,progress:p?.progress||0,claimed:!!p?.claimed_at}});
+  shell(`<div class="container"><div class="section-head"><div><h2>任務中心</h2><p>完成任務可獲得社群積分</p></div></div><div class="list">${rows.map(t=>`<div class="task"><div><div class="row" style="justify-content:flex-start"><strong>${esc(t.name)}</strong><span class="tag">${t.period==="daily"?"每日":"每週"}</span></div><p>${esc(t.description)} · 進度 ${t.progress}/${t.target_count}</p><p>完成積分：⭐ ${fmt(t.reward_points)}</p></div><button class="btn ${t.claimed?"secondary":""}" data-claim="${t.id}" ${t.progress<t.target_count||t.claimed?"disabled":""}>${t.claimed?"已完成":t.progress>=t.target_count?"領取積分":"進行中"}</button></div>`).join("")||'<div class="empty">目前尚未發布任務</div>'}</div></div>`);
+}
+async function rankPage(){
+  const {data,error}=await supabase.from("profiles").select("display_name,score,account_id").order("score",{ascending:false}).limit(10);
+  if(error){shell('<div class="empty">排行榜讀取失敗：'+esc(error.message)+'</div>');return}
+  shell(`<div class="container"><div class="section-head"><div><h2>🏆 積分排行榜</h2><p>目前積分前 10 名</p></div></div><div class="list">${(data||[]).map((p,i)=>`<div class="record"><div class="row" style="justify-content:flex-start"><span class="tag">#${i+1}</span><strong>${esc(p.display_name)}</strong></div><strong>⭐ ${fmt(p.score)}</strong></div>`).join("")||'<div class="empty">暫無排行榜資料</div>'}</div></div>`);
+}
+function adminPage(){
+  if(!isAdmin()){state.page="home";home();return}
+  shell(`<div class="container"><div class="section-head"><div><h2>管理員面板</h2><p>管理公告、任務與玩家資料</p></div></div>
+  <section class="admin-section"><h3>📢 發布公告</h3><form id="announcement-form" class="form"><div class="field"><label>公告標題</label><input name="title" maxlength="80" required></div><div class="field"><label>公告內容</label><textarea name="body" required></textarea></div><button class="btn">發布公告</button></form></section>
+  <section class="admin-section"><h3>☑️ 建立任務</h3><form id="task-form" class="form two"><div class="field"><label>任務名稱</label><input name="name" required></div><div class="field"><label>週期</label><select name="period"><option value="daily">每日</option><option value="weekly">每週</option></select></div><div class="field full"><label>任務說明</label><input name="description"></div><div class="field"><label>完成積分</label><input name="reward_points" type="number" min="0" value="10"></div><div class="field"><label>完成目標次數</label><input name="target_count" type="number" min="1" value="1"></div><button class="btn full">建立任務</button></form></section>
+  <section class="admin-section"><h3>🧩 手動更新任務進度</h3><form id="progress-form" class="form"><div class="field"><label>任務</label><select name="task_id">${state.tasks.map(t=>'<option value="'+t.id+'">'+esc(t.name)+'</option>').join("")}</select></div><div class="field"><label>玩家 User ID</label><input name="user_id" required placeholder="從玩家清單複製 UUID"></div><div class="field"><label>目前進度</label><input name="progress" type="number" min="0" required></div><button class="btn">更新進度</button></form></section>
+  <section class="admin-section"><h3>👥 玩家清單</h3><div id="player-list" class="list">讀取中…</div></section>
+  <section class="admin-section"><h3>📢 已發布公告</h3><div class="list">${state.announcements.map(a=>'<div class="record"><div><strong>'+esc(a.title)+'</strong><p>'+esc(a.body)+'</p></div><button class="btn secondary" data-hide-announcement="'+a.id+'">下架</button></div>').join("")||"目前沒有公告"}</div></section></div>`);
+  loadAdminPlayers();
+}
+async function loadAdminPlayers(){
+  const box=$("#player-list");if(!box)return;
+  const {data,error}=await supabase.from("profiles").select("user_id,display_name,account_id,score,role").order("score",{ascending:false}).limit(100);
+  if(error){box.innerHTML='<p class="error">'+esc(error.message)+'</p>';return}
+  box.innerHTML=(data||[]).map(p=>`<div class="record"><div><strong>${esc(p.display_name)} ${p.role==="admin"?'<span class="admin-badge">管理員</span>':""}</strong><p>ID：${esc(p.account_id||"未設定")} · ⭐ ${fmt(p.score)} · ${esc(p.user_id)}</p></div><button class="btn secondary" data-copy="${esc(p.user_id)}">複製 UUID</button></div>`).join("")||'<p class="hint">目前沒有玩家資料。</p>';
+}
+const formObj=f=>Object.fromEntries(new FormData(f).entries());
+document.addEventListener("click",async e=>{
+  const auth=e.target.closest("[data-auth]");if(auth){const mode=auth.dataset.auth;if(mode==="admin")showAdminLogin();else showAuth(mode);return}
+  const pg=e.target.closest("[data-page]");if(pg){state.page=pg.dataset.page;render();return}
+  const copy=e.target.closest("[data-copy]");if(copy){await navigator.clipboard.writeText(copy.dataset.copy);toast("已複製");return}
+  if(e.target.closest("#credentials-close")){document.querySelector(".credential-overlay")?.remove();return}
+  if(e.target.closest("#logout")){await supabase.auth.signOut();return}
+  const claim=e.target.closest("[data-claim]");if(claim){claim.disabled=true;const {error}=await supabase.rpc("claim_task_reward",{p_task_id:claim.dataset.claim});if(error)toast(error.message);else{toast("已取得積分");await loadApp();state.page="tasks";await tasksPage()}return}
+  const hide=e.target.closest("[data-hide-announcement]");if(hide&&isAdmin()){const {error}=await supabase.from("announcements").update({active:false}).eq("id",hide.dataset.hideAnnouncement);toast(error?.message||"公告已下架");await loadApp();state.page="admin";adminPage();return}
+});
+document.addEventListener("submit",async e=>{
+  const f=e.target;
+  if(f.id==="auth-form"){
+    e.preventDefault();const v=formObj(f);const err=$("#auth-error");const btn=f.querySelector("button[type=submit]");btn.disabled=true;err.textContent="";
+    try{
+      if(state.authMode==="create"){
+        const nickname=String(v.nickname||"").trim();if(!nickname)throw new Error("請輸入社群名字");
+        const creds=await createPlayer(nickname);
+        const email="player-"+creds.account_id.toLowerCase()+"@example.com";
+        const {error}=await supabase.auth.signInWithPassword({email,password:creds.recovery_code});
+        if(error)throw error;
+        state.newCredentials=creds;
+      }else if(state.authMode==="login"){
+        const id=String(v.account_id||"").trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(id))throw new Error("玩家 ID 必須是 6 碼英數字");
+        const {error}=await supabase.auth.signInWithPassword({email:"player-"+id.toLowerCase()+"@example.com",password:v.recovery_code});
+        if(error)throw new Error("ID 或恢復密碼錯誤");
+      }else{
+        const {error}=await supabase.auth.signInWithPassword({email:v.email,password:v.password});
+        if(error)throw error;
+      }
+    }catch(error){err.textContent=error.message||"操作失敗"}finally{btn.disabled=false}
+    return;
+  }
+  if(f.id==="announcement-form"&&isAdmin()){
+    e.preventDefault();const v=formObj(f);const {error}=await supabase.from("announcements").insert({title:v.title.trim(),body:v.body.trim()});toast(error?.message||"公告已發布");await loadApp();state.page="admin";adminPage();return;
+  }
+  if(f.id==="task-form"&&isAdmin()){
+    e.preventDefault();const v=formObj(f);const {error}=await supabase.from("tasks").insert({name:v.name.trim(),description:v.description,period:v.period,reward_points:Number(v.reward_points),target_count:Number(v.target_count),task_type:"manual"});toast(error?.message||"任務已建立");await loadApp();state.page="admin";adminPage();return;
+  }
+  if(f.id==="progress-form"&&isAdmin()){
+    e.preventDefault();const v=formObj(f);const {error}=await supabase.rpc("admin_set_task_progress",{p_task_id:v.task_id,p_user_id:v.user_id,p_progress:Number(v.progress)});toast(error?.message||"任務進度已更新");return;
+  }
+});
+boot().catch(e=>shell('<div class="empty">啟動失敗：'+esc(e.message)+'</div>'));
