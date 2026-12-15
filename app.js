@@ -30,13 +30,24 @@ async function createPlayer(nickname){
   if(!response.ok)throw new Error(data.error||"建立帳號失敗");
   return data;
 }
+function withTimeout(promise,ms,label){
+  let timer;
+  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label)),ms)})]).finally(()=>clearTimeout(timer));
+}
+function showStartupError(message){
+  shell('<div class="auth-wrap"><div class="auth-card"><div class="eyebrow">CONNECTION</div><h1>連線未完成</h1><p>'+esc(message)+'</p><button class="btn" id="retry-startup">重新連線</button><p class="hint">重新連線不會刪除帳號或玩家資料。</p></div></div>');
+  $("#bottom-nav").hidden=true;
+}
 async function boot(){
-  const {data:{session}}=await supabase.auth.getSession();
-  if(session){state.user=session.user;await loadApp()}else showAuth();
-  supabase.auth.onAuthStateChange(async(_event,session)=>{
-    state.user=session?.user||null;
-    if(state.user){if(!state.loading)await loadApp()}else{state.profile=null;showAuth()}
-  });
+  try{
+    const {data:{session}}=await withTimeout(supabase.auth.getSession(),12000,"讀取登入狀態逾時，請重新連線。");
+    if(session){state.user=session.user;await withTimeout(loadApp(),18000,"讀取遊戲資料逾時，請重新連線。")}else showAuth();
+    supabase.auth.onAuthStateChange((_event,session)=>{
+      state.user=session?.user||null;
+      if(state.user){if(!state.loading)withTimeout(loadApp(),18000,"讀取遊戲資料逾時，請重新連線。").catch(e=>showStartupError(e.message))}
+      else{state.profile=null;showAuth()}
+    });
+  }catch(error){showStartupError(error.message||"遊戲資料庫連線失敗")}
 }
 async function loadApp(){
   if(state.loading)return;state.loading=true;
@@ -156,6 +167,7 @@ document.addEventListener("click",async e=>{
   const reject=e.target.closest("[data-reject-player]");if(reject&&isAdmin()){reject.disabled=true;const {error}=await supabase.from("profiles").update({approval_status:"rejected"}).eq("user_id",reject.dataset.rejectPlayer);toast(error?.message||"已拒絕加入申請");await loadAdminPlayers();return}
   const remove=e.target.closest("[data-delete-player]");if(remove&&isAdmin()){const playerName=remove.dataset.playerName||"這位玩家";if(!confirm("確定要永久刪除「"+playerName+"」的帳號及相關登入資料嗎？此操作無法復原。"))return;remove.disabled=true;try{const {data:{session}}=await supabase.auth.getSession();const response=await fetch(SUPABASE_URL+"/functions/v1/admin-delete-player",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({user_id:remove.dataset.deletePlayer})});const result=await response.json().catch(()=>({error:"伺服器回應格式錯誤"}));if(!response.ok)throw new Error(result.error||"刪除失敗");toast("玩家帳號已刪除");await loadAdminPlayers()}catch(error){toast(error.message||"刪除失敗");remove.disabled=false}return}
 
+  if(e.target.closest("#retry-startup")){location.reload();return}
   if(e.target.closest("#credentials-close")){document.querySelector(".credential-overlay")?.remove();return}
   if(e.target.closest("#logout")){await supabase.auth.signOut();return}
   const claim=e.target.closest("[data-claim]");if(claim){claim.disabled=true;const {error}=await supabase.rpc("claim_task_reward",{p_task_id:claim.dataset.claim});if(error)toast(error.message);else{toast("已已取得鑽石");await loadApp();state.page="tasks";await tasksPage()}return}
