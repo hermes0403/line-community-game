@@ -165,8 +165,8 @@ const miningLayers=[
 function miningLayerTabsMarkup(totalHits){return miningLayers.map(l=>`<button class="mine-layer-tab ${l.layer===activeMiningLayer?"active":""}" data-mine-layer-tab="${l.layer}" ${totalHits<l.unlock?"disabled":""}>${l.layer}F ${l.name}${totalHits<l.unlock?" 🔒":""}</button>`).join("")}
 function miningMapMarkup(tiles,layer,totalHits,resetAt){
  const map=new Map((tiles||[]).map(t=>[`${t.x}-${t.y}`,t]));
- miningTileCache=map;
  const resetReady=resetAt&&Date.parse(resetAt)<=Date.now();
+ miningTileCache=resetReady?new Map():map;
  const minedCount=(tiles||[]).filter(t=>t.mined).length;
  const cells=[];
  for(let y=1;y<=8;y++)for(let x=1;x<=10;x++){
