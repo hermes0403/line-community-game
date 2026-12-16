@@ -6,7 +6,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (s) => document.querySelector(s);
 const state = { user:null, profile:null, page:"home", tasks:[], announcements:[], products:[], adminPlayers:[], authMode:"create", newCredentials:null, loading:false };
 let presenceHeartbeatTimer=null, adminPresenceTimer=null, miningRealtimeChannel=null, miningRefreshTimer=null, activeMiningLayer=1;
-let miningTileCache=new Map(), miningRemotePlayers=[], miningHoldTimer=null, miningMoveTimer=null, miningPositionSyncTimer=null, skipMiningClick=false, skipMiningMoveClick=false, lastMiningTrackAt=0, lastMiningKeyMoveAt=0;
+let miningTileCache=new Map(), miningRemotePlayers=[], miningHoldTimer=null, miningMoveTimer=null, miningPositionSyncTimer=null, miningMapResetReady=false, skipMiningClick=false, skipMiningMoveClick=false, lastMiningTrackAt=0, lastMiningKeyMoveAt=0;
 const miningPlayer={x:0.15,y:3.5,dir:"right",busy:false};
 const presenceSessionId=crypto.randomUUID();
 const esc = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -165,8 +165,10 @@ const miningLayers=[
 function miningLayerTabsMarkup(totalHits){return miningLayers.map(l=>`<button class="mine-layer-tab ${l.layer===activeMiningLayer?"active":""}" data-mine-layer-tab="${l.layer}" ${totalHits<l.unlock?"disabled":""}>${l.layer}F ${l.name}${totalHits<l.unlock?" 🔒":""}</button>`).join("")}
 function miningMapMarkup(tiles,layer,totalHits,resetAt,players=[]){
  const map=new Map((tiles||[]).map(t=>[`${t.x}-${t.y}`,t]));
- const resetReady=resetAt&&Date.parse(resetAt)<=Date.now();
- miningTileCache=resetReady?new Map():map;
+ const resetReady=!!(resetAt&&Date.parse(resetAt)<=Date.now());
+ miningMapResetReady=resetReady;
+ miningTileCache=map;
+ if(resetReady){miningPlayer.x=.15;miningPlayer.y=3.5;miningPlayer.dir="right";}
  const minedCount=(tiles||[]).filter(t=>t.mined).length;
  const cells=[];
  for(let y=1;y<=8;y++)for(let x=1;x<=10;x++){
@@ -191,7 +193,7 @@ function moveMiningPlayer(dir){
  miningPlayer.dir=dir;
  if(nx>=.4){
   const cellX=Math.floor(nx)+1,cellY=Math.floor(ny)+1,tile=miningTileCache.get(cellX+"-"+cellY);
-  if(!tile?.mined)return;
+  if(miningMapResetReady||!tile?.mined)return;
  }
  miningPlayer.x=nx;miningPlayer.y=ny;
  const avatar=$(".mine-self-avatar");
@@ -205,7 +207,7 @@ async function mineInFront(){
  if(x<1||x>10||y<1||y>8){toast("前方沒有可挖掘的岩石");return}
  const tile=miningTileCache.get(`${x}-${y}`);
  if(!tile){toast("這個位置沒有礦石");return}
- if(tile.mined){toast("這條通道已經挖開了");return}
+ if(tile.mined&&!miningMapResetReady){toast("這條通道已經挖開了");return}
  miningPlayer.busy=true;
  const button=$("#mine-action");if(button)button.disabled=true;
  try{
