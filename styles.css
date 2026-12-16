@@ -321,3 +321,8 @@
 .mine-cell.dug-gem::before,.mine-cell.dug-diamond::before{content:"";position:absolute;width:17%;height:25%;left:23%;top:36%;clip-path:polygon(50% 0,100% 35%,72% 100%,25% 100%,0 35%);filter:drop-shadow(0 0 4px currentColor);opacity:.9}
 .mine-cell.dug-gem::before{color:#c69aff;background:linear-gradient(135deg,#f5e6ff,#9860d9 60%,#553078)}
 .mine-cell.dug-diamond::before{color:#8deeff;background:linear-gradient(135deg,#efffff,#5bcfe9 60%,#287caa)}
+
+/* Mining cooldown indicator */
+.mine-countdown{display:inline-flex;align-items:center;justify-content:center;min-width:78px;padding:6px 9px;border:1px solid #8c7859;border-radius:999px;background:#211a15;color:#f0c879;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mine-countdown.is-ready{color:#9de0b2;border-color:#54876a;background:#17251d}
+@media(max-width:600px){.mine-controls{row-gap:9px!important}.mine-countdown{font-size:10px;min-width:74px;padding:5px 7px}}
