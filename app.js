@@ -6,7 +6,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (s) => document.querySelector(s);
 const state = { user:null, profile:null, page:"home", tasks:[], announcements:[], products:[], adminPlayers:[], authMode:"create", newCredentials:null, loading:false };
 let presenceHeartbeatTimer=null, adminPresenceTimer=null, miningRealtimeChannel=null, miningRefreshTimer=null, activeMiningLayer=1;
-let miningTileCache=new Map(), miningRemotePlayers=[], miningHoldTimer=null, miningMoveTimer=null, skipMiningClick=false, skipMiningMoveClick=false, lastMiningTrackAt=0, lastMiningKeyMoveAt=0;
+let miningTileCache=new Map(), miningRemotePlayers=[], miningHoldTimer=null, miningMoveTimer=null, miningPositionSyncTimer=null, skipMiningClick=false, skipMiningMoveClick=false, lastMiningTrackAt=0, lastMiningKeyMoveAt=0;
 const miningPlayer={x:0.15,y:3.5,dir:"right",busy:false};
 const presenceSessionId=crypto.randomUUID();
 const esc = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -174,13 +174,15 @@ function miningMapMarkup(tiles,layer,totalHits,resetAt,players=[]){
   const mined=!!tile?.mined&&!resetReady;
   const revealed=mined?tile.tile_type:null;
   const icon=revealed==="gem"?"✨":revealed==="diamond"?"💎":"";
+  const vein=tile?.tile_type==="gem"?"✧":tile?.tile_type==="diamond"?"◆":"";
   const hp=Number(tile?.hp||0),max=Number(tile?.max_hp||1);
   const damage=!mined&&tile&&hp<max;
-  cells.push(`<div class="mine-cell ${mined?"dug":damage?"damaged":"rock"}" data-mine-x="${x}" data-mine-y="${y}" aria-label="${mined?"已挖開": "岩石"}">${mined?icon:(damage?"🪨":"🪨")}${damage?`<small>${hp}/${max}</small>`:""}</div>`);
+  cells.push(`<div class="mine-cell ${mined?"dug":damage?"damaged":"rock"}" data-mine-x="${x}" data-mine-y="${y}" aria-label="${mined?"已挖開": "岩石"}">${mined?icon:(damage?"🪨":vein?`<span class="mine-vein mine-vein-${tile.tile_type}">${vein}</span>`:"🪨")}${damage?`<small>${hp}/${max}</small>`:""}</div>`);
  }
  const avatarLeft=miningPlayer.x*10,avatarTop=(miningPlayer.y/8)*100;
+ const fallbackPlayers=(players||[]).filter(p=>p.user_id!==state.user?.id).map(p=>`<div class="mine-avatar mine-other-avatar" style="left:${Number(p.x)===0?1.5:(Number(p.x)-.5)*10}%;top:${((Number(p.y)-.5)/8)*100}%" title="${esc(p.display_name||"玩家")}">🧑<small>${esc((p.display_name||"玩家").slice(0,6))}</small></div>`).join("");
  const count=resetReady?0:minedCount;
- return `<div class="mine-cave" aria-label="地下礦坑俯視地圖"><div class="mine-cave-grid">${cells.join("")}</div><div class="mine-players" id="mine-players"></div><div class="mine-avatar mine-self-avatar" style="left:${avatarLeft}%;top:${avatarTop}%" aria-label="我的角色">🧑‍🚀</div><div class="mine-entrance">入口</div></div><div class="mine-map-footer"><span>已挖掘 ${count} / 80 格</span><span>${resetReady?"新礦層已生成，可以開始挖掘":count===80?"整層已開採，45 秒後重新生成":"移動探索・挖開岩石前進"}</span></div>`;
+ return `<div class="mine-cave" aria-label="地下礦坑俯視地圖"><div class="mine-cave-grid">${cells.join("")}</div><div class="mine-players" id="mine-players">${fallbackPlayers}</div><div class="mine-avatar mine-self-avatar" style="left:${avatarLeft}%;top:${avatarTop}%" aria-label="我的角色">🧑‍🚀</div><div class="mine-entrance">入口</div></div><div class="mine-map-footer"><span>已挖掘 ${count} / 80 格</span><span>${resetReady?"新礦層已生成，可以開始挖掘":count===80?"整層已開採，45 秒後重新生成":"移動探索・挖開岩石前進"}</span></div>`;
 }
 function moveMiningPlayer(dir){
  if(state.page!=="mining"||miningPlayer.busy)return;
@@ -218,10 +220,17 @@ async function mineInFront(){
  finally{miningPlayer.busy=false;if(button)button.disabled=false}
 }
 async function trackMiningPosition(force=false){
- if(!miningRealtimeChannel||!state.user||state.page!=="mining")return;
- if(!force&&Date.now()-lastMiningTrackAt<250)return;
- lastMiningTrackAt=Date.now();
- try{await miningRealtimeChannel.track({user_id:state.user.id,display_name:state.profile?.display_name||"玩家",x:miningPlayer.x,y:miningPlayer.y,layer:activeMiningLayer})}catch(error){console.warn("礦坑位置同步失敗",error)}
+ if(!state.user||state.page!=="mining")return;
+ if(miningRealtimeChannel&& (force||Date.now()-lastMiningTrackAt>=250)){
+  lastMiningTrackAt=Date.now();
+  try{await miningRealtimeChannel.track({user_id:state.user.id,display_name:state.profile?.display_name||"玩家",x:miningPlayer.x,y:miningPlayer.y,layer:activeMiningLayer})}catch(error){console.warn("礦坑位置同步失敗",error)}
+ }
+ if(miningPositionSyncTimer)clearTimeout(miningPositionSyncTimer);
+ miningPositionSyncTimer=setTimeout(async()=>{
+  const px=miningPlayer.x<.4?0:Math.floor(miningPlayer.x)+1;
+  const py=Math.max(1,Math.min(8,Math.floor(miningPlayer.y)+1));
+  try{const {error}=await supabase.rpc("set_mining_player_position",{p_layer:activeMiningLayer,p_x:px,p_y:py,p_direction:miningPlayer.dir});if(error)console.warn("礦坑位置儲存失敗",error.message)}catch(error){console.warn("礦坑位置儲存失敗",error)}
+ },350);
 }
 function renderRemoteMiningPlayers(){
  const box=$("#mine-players");if(!box)return;
@@ -514,7 +523,7 @@ document.addEventListener("pointerdown",e=>{
  skipMiningClick=true;
  mineInFront();
  if(miningHoldTimer)clearInterval(miningHoldTimer);
- miningHoldTimer=setInterval(()=>mineInFront(),480);
+ miningHoldTimer=setInterval(()=>mineInFront(),3100);
 });
 const stopMiningHold=()=>{if(miningHoldTimer){clearInterval(miningHoldTimer);miningHoldTimer=null}};
 document.addEventListener("pointerup",stopMiningHold);
