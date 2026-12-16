@@ -6,7 +6,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (s) => document.querySelector(s);
 const state = { user:null, profile:null, page:"home", tasks:[], announcements:[], products:[], adminPlayers:[], authMode:"create", newCredentials:null, loading:false };
 let presenceHeartbeatTimer=null, adminPresenceTimer=null, miningRealtimeChannel=null, miningRefreshTimer=null, activeMiningLayer=1;
-let miningTileCache=new Map(), miningRemotePlayers=[];
+let miningTileCache=new Map(), miningRemotePlayers=[], miningHoldTimer=null, skipMiningClick=false;
 const miningPlayer={x:0,y:4,dir:"right",busy:false};
 const presenceSessionId=crypto.randomUUID();
 const esc = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -273,7 +273,7 @@ async function miningPage(){
    <div class="mining-current-tool">目前使用：<strong>${miningPickaxeNames[pickaxeLevel]||"木鎬"}</strong><span>每次傷害 ${miningPickaxeDamage[pickaxeLevel]||1}</span><a href="#" data-page="shop">升級鎬子</a></div>
    <div class="mine-map-title"><strong>${layer.name}</strong><span>⛏️ <span id="mining-map-total">${fmt(hits)}</span> 次總挖掘</span></div>
    <div id="mining-map">${miningMapMarkup(tilesRes.data||[],activeMiningLayer,hits,mapsRes.data?.reset_at)}</div>
-   <div class="mine-controls"><div class="mine-dpad"><button type="button" data-move-dir="up" aria-label="向上">▲</button><button type="button" data-move-dir="left" aria-label="向左">◀</button><button type="button" data-move-dir="down" aria-label="向下">▼</button><button type="button" data-move-dir="right" aria-label="向右">▶</button></div><button type="button" class="btn mine-action" id="mine-action">⛏️ 挖掘</button><span class="mine-key-hint">鍵盤：W A S D／方向鍵移動，空白鍵挖掘</span></div>
+   <div class="mine-controls"><div class="mine-dpad"><button type="button" data-move-dir="up" aria-label="向上">▲</button><button type="button" data-move-dir="left" aria-label="向左">◀</button><button type="button" data-move-dir="down" aria-label="向下">▼</button><button type="button" data-move-dir="right" aria-label="向右">▶</button></div><button type="button" class="btn mine-action" id="mine-action">⛏️ 挖掘</button><span class="mine-key-hint">長按「挖掘」可連續敲擊・鍵盤 WASD／方向鍵移動</span></div>
    <div class="mine-map-legend"><span><i class="legend-rock"></i>未挖掘</span><span><i class="legend-dug"></i>已挖開</span><span>💎 鑽石格</span><span>✨ 寶石格</span></div>
    <p class="mine-note">普通石塊挖開可獲得鑽石；特殊鑽石格獎勵更多，稀有寶石格可直接獲得寶石。整層 80 格挖完後，45 秒後生成新地圖。</p>
   </section>
@@ -495,6 +495,16 @@ async function loadAdminPlayers(){
   box.innerHTML=rows.filter(p=>p.role!=="admin").map(p=>`<div class="record member-record"><div><strong>${esc(p.display_name)}</strong><p>ID：${esc(p.account_id||"未設定")} · 💎 ${fmt(p.score)} · ${p.approval_status==="approved"?"已通過":p.approval_status==="rejected"?"未通過":"待審核"}</p></div><div class="member-actions"><button class="btn secondary" data-copy="${esc(p.user_id)}">複製 UUID</button><button class="btn danger" data-delete-player="${esc(p.user_id)}" data-player-name="${esc(p.display_name)}">刪除帳號</button></div></div>`).join("")||'<p class="hint">目前沒有玩家資料。</p>';
 }
 const formObj=f=>Object.fromEntries(new FormData(f).entries());
+document.addEventListener("pointerdown",e=>{
+ const button=e.target.closest("#mine-action");if(!button||state.page!=="mining")return;
+ skipMiningClick=true;
+ mineInFront();
+ if(miningHoldTimer)clearInterval(miningHoldTimer);
+ miningHoldTimer=setInterval(()=>mineInFront(),480);
+});
+const stopMiningHold=()=>{if(miningHoldTimer){clearInterval(miningHoldTimer);miningHoldTimer=null}};
+document.addEventListener("pointerup",stopMiningHold);
+document.addEventListener("pointercancel",stopMiningHold);
 document.addEventListener("keydown",e=>{
  if(state.page!=="mining"||e.altKey||e.ctrlKey||e.metaKey)return;
  if(e.target.closest("input,textarea,select,[contenteditable=true]"))return;
@@ -511,7 +521,7 @@ document.addEventListener("click",async e=>{
   const collectMining=e.target.closest("#collect-mining");if(collectMining){collectMining.disabled=true;try{const {data,error}=await supabase.rpc("collect_mining_income");if(error)throw error;toast("領取成功！獲得 "+fmt(data.collected)+" 鑽石");await loadApp();state.page="mining";await miningPage()}catch(error){toast(error.message||"領取失敗");collectMining.disabled=false}return}
   const layerTab=e.target.closest("[data-mine-layer-tab]");if(layerTab){activeMiningLayer=Number(layerTab.dataset.mineLayerTab);miningPlayer.x=0;miningPlayer.y=4;miningPlayer.dir="right";await miningPage();await trackMiningPosition();return}
   const move=e.target.closest("[data-move-dir]");if(move){moveMiningPlayer(move.dataset.moveDir);return}
-  if(e.target.closest("#mine-action")){await mineInFront();return}
+  if(e.target.closest("#mine-action")){if(skipMiningClick){skipMiningClick=false;return}await mineInFront();return}
 
   const copy=e.target.closest("[data-copy]");if(copy){await navigator.clipboard.writeText(copy.dataset.copy);toast("已複製");return}
   const inventory=e.target.closest("[data-inventory-id]");if(inventory){const {data,error}=await supabase.from("shop_inventory").select("id,product_name,used_at").eq("id",inventory.dataset.inventoryId).eq("user_id",state.user.id).single();if(error||data?.used_at){toast("這件道具目前無法使用");return}showInventoryModal(data.id,data.product_name);return}
