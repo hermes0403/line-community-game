@@ -6,7 +6,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (s) => document.querySelector(s);
 const state = { user:null, profile:null, page:"home", tasks:[], announcements:[], products:[], adminPlayers:[], authMode:"create", newCredentials:null, loading:false };
 let presenceHeartbeatTimer=null, adminPresenceTimer=null, miningRealtimeChannel=null, miningRefreshTimer=null, activeMiningLayer=1;
-let miningTileCache=new Map(), miningRemotePlayers=[], miningHoldTimer=null, miningMoveTimer=null, skipMiningClick=false, skipMiningMoveClick=false;
+let miningTileCache=new Map(), miningRemotePlayers=[], miningHoldTimer=null, miningMoveTimer=null, skipMiningClick=false, skipMiningMoveClick=false, lastMiningTrackAt=0, lastMiningKeyMoveAt=0;
 const miningPlayer={x:0.15,y:3.5,dir:"right",busy:false};
 const presenceSessionId=crypto.randomUUID();
 const esc = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -217,8 +217,10 @@ async function mineInFront(){
  }catch(error){toast(error.message||"挖掘失敗")}
  finally{miningPlayer.busy=false;if(button)button.disabled=false}
 }
-async function trackMiningPosition(){
+async function trackMiningPosition(force=false){
  if(!miningRealtimeChannel||!state.user||state.page!=="mining")return;
+ if(!force&&Date.now()-lastMiningTrackAt<250)return;
+ lastMiningTrackAt=Date.now();
  try{await miningRealtimeChannel.track({user_id:state.user.id,display_name:state.profile?.display_name||"玩家",x:miningPlayer.x,y:miningPlayer.y,layer:activeMiningLayer})}catch(error){console.warn("礦坑位置同步失敗",error)}
 }
 function renderRemoteMiningPlayers(){
@@ -288,7 +290,7 @@ async function miningPage(){
    .on("postgres_changes",{event:"*",schema:"public",table:"mining_player_positions"},()=>refreshMiningWorld())
    .on("postgres_changes",{event:"*",schema:"public",table:"mining_world_stats",filter:"user_id=eq."+state.user.id},()=>refreshMiningWorld())
    .on("presence",{event:"sync"},()=>{const all=miningRealtimeChannel.presenceState();miningRemotePlayers=Object.values(all).flat().filter(p=>p.user_id!==state.user.id);renderRemoteMiningPlayers()})
-   .subscribe(async status=>{if(status==="SUBSCRIBED")await trackMiningPosition()});
+   .subscribe(async status=>{if(status==="SUBSCRIBED")await trackMiningPosition(true)});
  }
  if(!miningRefreshTimer)miningRefreshTimer=setInterval(async()=>{if(state.page!=="mining")return;try{await supabase.rpc("set_mining_player_position",{p_layer:activeMiningLayer,p_x:miningPlayer.x,p_y:miningPlayer.y,p_direction:miningPlayer.dir})}catch{}refreshMiningWorld()},8000);
 }
@@ -521,7 +523,7 @@ document.addEventListener("keydown",e=>{
  if(state.page!=="mining"||e.altKey||e.ctrlKey||e.metaKey)return;
  if(e.target.closest("input,textarea,select,[contenteditable=true]"))return;
  const key=e.key.toLowerCase(),dirs={arrowup:"up",w:"up",arrowdown:"down",s:"down",arrowleft:"left",a:"left",arrowright:"right",d:"right"};
- if(dirs[key]){e.preventDefault();moveMiningPlayer(dirs[key]);return}
+ if(dirs[key]){e.preventDefault();if(!e.repeat||Date.now()-lastMiningKeyMoveAt>85){lastMiningKeyMoveAt=Date.now();moveMiningPlayer(dirs[key])}return}
  if(key===" "||key==="enter"){e.preventDefault();if(!e.repeat)mineInFront()}
 });
 document.addEventListener("click",async e=>{
@@ -531,7 +533,7 @@ document.addEventListener("click",async e=>{
   const buyMining=e.target.closest("#buy-mining-egg");if(buyMining){if(!confirm("確定花費 200 鑽石孵化狩獵蛋？"))return;buyMining.disabled=true;try{const {data,error}=await supabase.rpc("buy_mining_egg");if(error)throw error;toast("孵化成功！獲得 "+["","一尾","二尾","三尾","四尾","五尾","六尾","七尾","八尾","九尾"][data.tail]+"，每日 +"+data.daily_income+" 鑽石");await loadApp();state.page="mining";await miningPage()}catch(error){toast(error.message||"孵化失敗");buyMining.disabled=false}return}
   const buyPickaxe=e.target.closest("[data-buy-pickaxe]");if(buyPickaxe){const level=Number(buyPickaxe.dataset.buyPickaxe);const prices=[0,300,800,1800,4000];if(!confirm(`確定花費 ${fmt(prices[level])} 鑽石購買並裝備這把鎬子？`))return;buyPickaxe.disabled=true;try{const {data,error}=await supabase.rpc("buy_mining_pickaxe",{p_level:level});if(error)throw error;toast("升級成功！已裝備新鎬子");await loadApp();state.page="shop";await shopPage()}catch(error){toast(error.message||"購買鎬子失敗");buyPickaxe.disabled=false}return}
   const collectMining=e.target.closest("#collect-mining");if(collectMining){collectMining.disabled=true;try{const {data,error}=await supabase.rpc("collect_mining_income");if(error)throw error;toast("領取成功！獲得 "+fmt(data.collected)+" 鑽石");await loadApp();state.page="mining";await miningPage()}catch(error){toast(error.message||"領取失敗");collectMining.disabled=false}return}
-  const layerTab=e.target.closest("[data-mine-layer-tab]");if(layerTab){activeMiningLayer=Number(layerTab.dataset.mineLayerTab);miningPlayer.x=0.15;miningPlayer.y=3.5;miningPlayer.dir="right";await miningPage();await trackMiningPosition();return}
+  const layerTab=e.target.closest("[data-mine-layer-tab]");if(layerTab){activeMiningLayer=Number(layerTab.dataset.mineLayerTab);miningPlayer.x=0.15;miningPlayer.y=3.5;miningPlayer.dir="right";await miningPage();await trackMiningPosition(true);return}
   const move=e.target.closest("[data-move-dir]");if(move){if(skipMiningMoveClick){skipMiningMoveClick=false;return}moveMiningPlayer(move.dataset.moveDir);return}
   if(e.target.closest("#mine-action")){if(skipMiningClick){skipMiningClick=false;return}await mineInFront();return}
 
