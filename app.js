@@ -6,8 +6,8 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (s) => document.querySelector(s);
 const state = { user:null, profile:null, page:"home", tasks:[], announcements:[], products:[], adminPlayers:[], authMode:"create", newCredentials:null, loading:false };
 let presenceHeartbeatTimer=null, adminPresenceTimer=null, miningRealtimeChannel=null, miningRefreshTimer=null, activeMiningLayer=1;
-let miningTileCache=new Map(), miningRemotePlayers=[], miningHoldTimer=null, skipMiningClick=false;
-const miningPlayer={x:0,y:4,dir:"right",busy:false};
+let miningTileCache=new Map(), miningRemotePlayers=[], miningHoldTimer=null, miningMoveTimer=null, skipMiningClick=false, skipMiningMoveClick=false;
+const miningPlayer={x:0.15,y:3.5,dir:"right",busy:false};
 const presenceSessionId=crypto.randomUUID();
 const esc = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = n => Number(n||0).toLocaleString("zh-TW");
@@ -178,29 +178,28 @@ function miningMapMarkup(tiles,layer,totalHits,resetAt,players=[]){
   const damage=!mined&&tile&&hp<max;
   cells.push(`<div class="mine-cell ${mined?"dug":damage?"damaged":"rock"}" data-mine-x="${x}" data-mine-y="${y}" aria-label="${mined?"已挖開": "岩石"}">${mined?icon:(damage?"🪨":"🪨")}${damage?`<small>${hp}/${max}</small>`:""}</div>`);
  }
- const avatarLeft=miningPlayer.x===0?1.8:(miningPlayer.x-.5)*10,avatarTop=(miningPlayer.y-.5)*12.5;
+ const avatarLeft=miningPlayer.x*10,avatarTop=(miningPlayer.y/8)*100;
  const count=resetReady?0:minedCount;
  return `<div class="mine-cave" aria-label="地下礦坑俯視地圖"><div class="mine-cave-grid">${cells.join("")}</div><div class="mine-players" id="mine-players"></div><div class="mine-avatar mine-self-avatar" style="left:${avatarLeft}%;top:${avatarTop}%" aria-label="我的角色">🧑‍🚀</div><div class="mine-entrance">入口</div></div><div class="mine-map-footer"><span>已挖掘 ${count} / 80 格</span><span>${resetReady?"新礦層已生成，可以開始挖掘":count===80?"整層已開採，45 秒後重新生成":"移動探索・挖開岩石前進"}</span></div>`;
 }
 function moveMiningPlayer(dir){
  if(state.page!=="mining"||miningPlayer.busy)return;
  const vectors={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
- const [dx,dy]=vectors[dir]||[0,0],nx=miningPlayer.x+dx,ny=miningPlayer.y+dy;
- if(nx<0||nx>10||ny<1||ny>8)return;
+ const [dx,dy]=vectors[dir]||[0,0],step=.22,nx=Math.max(.1,Math.min(9.9,miningPlayer.x+dx*step)),ny=Math.max(.1,Math.min(7.9,miningPlayer.y+dy*step));
  miningPlayer.dir=dir;
- if(nx>1){
-  const tile=miningTileCache.get(`${nx}-${ny}`);
-  if(!tile?.mined){toast("前方被岩石擋住了，先挖開通道");return}
+ if(nx>=.4){
+  const cellX=Math.floor(nx)+1,cellY=Math.floor(ny)+1,tile=miningTileCache.get(cellX+"-"+cellY);
+  if(!tile?.mined)return;
  }
  miningPlayer.x=nx;miningPlayer.y=ny;
  const avatar=$(".mine-self-avatar");
- if(avatar){avatar.style.left=`${nx===0?1.8:(nx-.5)*10}%`;avatar.style.top=`${(ny-.5)*12.5}%`}
+ if(avatar){avatar.style.left=(nx*10)+"%";avatar.style.top=(ny/8*100)+"%"}
  trackMiningPosition();
 }
 async function mineInFront(){
  if(state.page!=="mining"||miningPlayer.busy)return;
  const vectors={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
- const [dx,dy]=vectors[miningPlayer.dir]||[1,0],x=miningPlayer.x+dx,y=miningPlayer.y+dy;
+ const [dx,dy]=vectors[miningPlayer.dir]||[1,0],x=Math.floor(miningPlayer.x+dx*.55)+1,y=Math.floor(miningPlayer.y+dy*.55)+1;
  if(x<1||x>10||y<1||y>8){toast("前方沒有可挖掘的岩石");return}
  const tile=miningTileCache.get(`${x}-${y}`);
  if(!tile){toast("這個位置沒有礦石");return}
@@ -224,7 +223,7 @@ async function trackMiningPosition(){
 }
 function renderRemoteMiningPlayers(){
  const box=$("#mine-players");if(!box)return;
- box.innerHTML=miningRemotePlayers.filter(p=>Number(p.layer)===Number(activeMiningLayer)).map(p=>'<div class="mine-avatar mine-other-avatar" style="left:'+(Number(p.x)===0?1.8:(Number(p.x)-.5)*10)+'%;top:'+((Number(p.y)-.5)*12.5)+'%" title="'+esc(p.display_name||"玩家")+'">🧑</div>').join("");
+ box.innerHTML=miningRemotePlayers.filter(p=>Number(p.layer)===Number(activeMiningLayer)).map(p=>'<div class="mine-avatar mine-other-avatar" style="left:'+(Number(p.x)*10)+'%;top:'+(Number(p.y)/8*100)+'%" title="'+esc(p.display_name||"玩家")+'">🧑</div>').join("");
 }
 async function refreshMiningWorld(){
  if(state.page!=="mining")return;
@@ -499,6 +498,16 @@ async function loadAdminPlayers(){
 }
 const formObj=f=>Object.fromEntries(new FormData(f).entries());
 document.addEventListener("pointerdown",e=>{
+ const button=e.target.closest("[data-move-dir]");if(!button||state.page!=="mining")return;
+ skipMiningMoveClick=true;
+ moveMiningPlayer(button.dataset.moveDir);
+ if(miningMoveTimer)clearInterval(miningMoveTimer);
+ miningMoveTimer=setInterval(()=>moveMiningPlayer(button.dataset.moveDir),120);
+});
+const stopMiningMove=()=>{if(miningMoveTimer){clearInterval(miningMoveTimer);miningMoveTimer=null}};
+document.addEventListener("pointerup",stopMiningMove);
+document.addEventListener("pointercancel",stopMiningMove);
+document.addEventListener("pointerdown",e=>{
  const button=e.target.closest("#mine-action");if(!button||state.page!=="mining")return;
  skipMiningClick=true;
  mineInFront();
@@ -512,7 +521,7 @@ document.addEventListener("keydown",e=>{
  if(state.page!=="mining"||e.altKey||e.ctrlKey||e.metaKey)return;
  if(e.target.closest("input,textarea,select,[contenteditable=true]"))return;
  const key=e.key.toLowerCase(),dirs={arrowup:"up",w:"up",arrowdown:"down",s:"down",arrowleft:"left",a:"left",arrowright:"right",d:"right"};
- if(dirs[key]){e.preventDefault();if(!e.repeat)moveMiningPlayer(dirs[key]);return}
+ if(dirs[key]){e.preventDefault();moveMiningPlayer(dirs[key]);return}
  if(key===" "||key==="enter"){e.preventDefault();if(!e.repeat)mineInFront()}
 });
 document.addEventListener("click",async e=>{
@@ -522,8 +531,8 @@ document.addEventListener("click",async e=>{
   const buyMining=e.target.closest("#buy-mining-egg");if(buyMining){if(!confirm("確定花費 200 鑽石孵化狩獵蛋？"))return;buyMining.disabled=true;try{const {data,error}=await supabase.rpc("buy_mining_egg");if(error)throw error;toast("孵化成功！獲得 "+["","一尾","二尾","三尾","四尾","五尾","六尾","七尾","八尾","九尾"][data.tail]+"，每日 +"+data.daily_income+" 鑽石");await loadApp();state.page="mining";await miningPage()}catch(error){toast(error.message||"孵化失敗");buyMining.disabled=false}return}
   const buyPickaxe=e.target.closest("[data-buy-pickaxe]");if(buyPickaxe){const level=Number(buyPickaxe.dataset.buyPickaxe);const prices=[0,300,800,1800,4000];if(!confirm(`確定花費 ${fmt(prices[level])} 鑽石購買並裝備這把鎬子？`))return;buyPickaxe.disabled=true;try{const {data,error}=await supabase.rpc("buy_mining_pickaxe",{p_level:level});if(error)throw error;toast("升級成功！已裝備新鎬子");await loadApp();state.page="shop";await shopPage()}catch(error){toast(error.message||"購買鎬子失敗");buyPickaxe.disabled=false}return}
   const collectMining=e.target.closest("#collect-mining");if(collectMining){collectMining.disabled=true;try{const {data,error}=await supabase.rpc("collect_mining_income");if(error)throw error;toast("領取成功！獲得 "+fmt(data.collected)+" 鑽石");await loadApp();state.page="mining";await miningPage()}catch(error){toast(error.message||"領取失敗");collectMining.disabled=false}return}
-  const layerTab=e.target.closest("[data-mine-layer-tab]");if(layerTab){activeMiningLayer=Number(layerTab.dataset.mineLayerTab);miningPlayer.x=0;miningPlayer.y=4;miningPlayer.dir="right";await miningPage();await trackMiningPosition();return}
-  const move=e.target.closest("[data-move-dir]");if(move){moveMiningPlayer(move.dataset.moveDir);return}
+  const layerTab=e.target.closest("[data-mine-layer-tab]");if(layerTab){activeMiningLayer=Number(layerTab.dataset.mineLayerTab);miningPlayer.x=0.15;miningPlayer.y=3.5;miningPlayer.dir="right";await miningPage();await trackMiningPosition();return}
+  const move=e.target.closest("[data-move-dir]");if(move){if(skipMiningMoveClick){skipMiningMoveClick=false;return}moveMiningPlayer(move.dataset.moveDir);return}
   if(e.target.closest("#mine-action")){if(skipMiningClick){skipMiningClick=false;return}await mineInFront();return}
 
   const copy=e.target.closest("[data-copy]");if(copy){await navigator.clipboard.writeText(copy.dataset.copy);toast("已複製");return}
