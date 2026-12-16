@@ -293,3 +293,11 @@
 .mine-map-footer{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;color:#c8b99f;font-size:11px}
 .mine-controls{justify-content:center}
 @media(max-width:480px){.mine-cell{border-radius:7px}.mine-avatar small,.mine-other-player small{font-size:7px}}
+
+/* Visible mineral seams and multiplayer nameplates */
+.mine-cell{position:relative}
+.mine-vein{font-size:.7em;opacity:.65;text-shadow:0 0 7px currentColor}
+.mine-vein-gem{color:#c99cff}
+.mine-vein-diamond{color:#7eeaff}
+.mine-other-avatar,.mine-self-avatar{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.mine-other-avatar small,.mine-self-avatar small{font-size:8px;line-height:1;padding:2px 4px;margin-top:-2px;border-radius:5px;background:#18120fe8;color:#fff1d5;white-space:nowrap}
