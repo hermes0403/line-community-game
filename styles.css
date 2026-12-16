@@ -255,3 +255,20 @@
 .mine-action{min-width:116px;min-height:46px}
 .mine-key-hint{color:#a9a1bd;font-size:10px}
 @media(max-width:480px){.mine-controls{gap:11px}.mine-dpad{grid-template-columns:repeat(3,36px);grid-template-rows:repeat(2,34px)}.mine-action{min-width:100px;min-height:42px}.mine-key-hint{width:100%}.mine-cell{border-radius:4px}.mine-cave{border-radius:10px}}
+
+/* Organic cave floor: hide the square-cell appearance */
+.mine-cave{background:radial-gradient(ellipse at 50% 48%,#65503a 0%,#49382b 58%,#241b17 100%);background-image:radial-gradient(ellipse at 22% 25%,#92734a35 0 8%,transparent 28%),radial-gradient(ellipse at 78% 72%,#b38a5125 0 10%,transparent 32%),radial-gradient(ellipse at 65% 18%,#17110e55 0 6%,transparent 24%),linear-gradient(135deg,#38291f,#5a4531 48%,#30231d)}
+.mine-cave-grid{gap:0;padding:0}
+.mine-cell{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible;font-size:0}
+.mine-cell.rock::before,.mine-cell.damaged::before{content:"🪨";display:block;font-size:clamp(18px,4.7vw,34px);filter:drop-shadow(0 4px 3px #120b08cc);transform:rotate(var(--rock-rotation,0deg)) scale(var(--rock-scale,1))}
+.mine-cell:nth-child(3n)::before{--rock-rotation:17deg;--rock-scale:.9}
+.mine-cell:nth-child(4n)::before{--rock-rotation:-13deg;--rock-scale:1.12}
+.mine-cell:nth-child(7n)::before{--rock-rotation:28deg;--rock-scale:.78}
+.mine-cell.damaged::before{filter:drop-shadow(0 3px 3px #120b08cc) sepia(.45)}
+.mine-cell.dug{background:radial-gradient(ellipse at center,#30231b66 0 24%,transparent 72%)!important}
+.mine-cell small{bottom:4px;right:5px;font-size:9px;z-index:2}
+.mine-players{position:absolute;inset:0;z-index:5;pointer-events:none}
+.mine-avatar{z-index:6}
+.mine-other-avatar{font-size:clamp(18px,4.5vw,30px);filter:drop-shadow(0 2px 3px #000);opacity:.92}
+.mine-self-avatar{z-index:7;animation:mine-idle 1.8s ease-in-out infinite}
+@keyframes mine-idle{0%,100%{transform:translate(-50%,-50%) translateY(0)}50%{transform:translate(-50%,-50%) translateY(-2px)}}
