@@ -307,3 +307,17 @@
 .mine-cell.dug-gem::after{color:#b58cff;background:linear-gradient(135deg,#f0d9ff 0%,#a56be8 42%,#513078 100%)}
 .mine-cell.dug-diamond::after{color:#7deaff;background:linear-gradient(135deg,#e7ffff 0%,#75e5f4 45%,#287caa 100%)}
 .mine-cell.dug-gem,.mine-cell.dug-diamond{background:radial-gradient(ellipse,#594638,#382d25 72%,#2a211d)}
+
+
+/* Mobile mining controls: intentionally larger touch targets */
+@media(max-width:600px){
+ .mine-dpad{grid-template-columns:repeat(3,64px)!important;grid-template-rows:repeat(2,58px)!important;gap:7px!important}
+ .mine-dpad button{width:64px!important;height:58px!important;min-width:64px!important;min-height:58px!important;font-size:27px!important;border-radius:14px!important;border:2px solid #9c8bd0!important;background:linear-gradient(145deg,#65528f,#34294f)!important;box-shadow:inset 0 2px 0 #ffffff35,0 4px 9px #0008!important}
+ .mine-controls{gap:16px!important}
+ .mine-action{min-width:126px!important;min-height:54px!important;font-size:17px!important}
+}
+/* Gem and diamond deposits use a small faceted crystal illustration */
+.mine-cell.dug-gem::after,.mine-cell.dug-diamond::after{width:39%!important;height:52%!important;min-width:20px!important;min-height:25px!important;filter:drop-shadow(0 0 7px currentColor)!important;opacity:1!important}
+.mine-cell.dug-gem::before,.mine-cell.dug-diamond::before{content:"";position:absolute;width:17%;height:25%;left:23%;top:36%;clip-path:polygon(50% 0,100% 35%,72% 100%,25% 100%,0 35%);filter:drop-shadow(0 0 4px currentColor);opacity:.9}
+.mine-cell.dug-gem::before{color:#c69aff;background:linear-gradient(135deg,#f5e6ff,#9860d9 60%,#553078)}
+.mine-cell.dug-diamond::before{color:#8deeff;background:linear-gradient(135deg,#efffff,#5bcfe9 60%,#287caa)}
