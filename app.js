@@ -163,7 +163,7 @@ const miningLayers=[
  {layer:4,name:"核心礦坑",unlock:1500}
 ];
 function miningLayerTabsMarkup(totalHits){return miningLayers.map(l=>`<button class="mine-layer-tab ${l.layer===activeMiningLayer?"active":""}" data-mine-layer-tab="${l.layer}" ${totalHits<l.unlock?"disabled":""}>${l.layer}F ${l.name}${totalHits<l.unlock?" 🔒":""}</button>`).join("")}
-function miningMapMarkup(tiles,layer,totalHits,resetAt){
+function miningMapMarkup(tiles,layer,totalHits,resetAt,players=[]){
  const map=new Map((tiles||[]).map(t=>[`${t.x}-${t.y}`,t]));
  const resetReady=resetAt&&Date.parse(resetAt)<=Date.now();
  miningTileCache=resetReady?new Map():map;
@@ -188,7 +188,7 @@ function moveMiningPlayer(dir){
  const [dx,dy]=vectors[dir]||[0,0],nx=miningPlayer.x+dx,ny=miningPlayer.y+dy;
  if(nx<0||nx>10||ny<1||ny>8)return;
  miningPlayer.dir=dir;
- if(nx>0){
+ if(nx>1){
   const tile=miningTileCache.get(`${nx}-${ny}`);
   if(!tile?.mined){toast("前方被岩石擋住了，先挖開通道");return}
  }
@@ -228,15 +228,16 @@ function renderRemoteMiningPlayers(){
 }
 async function refreshMiningWorld(){
  if(state.page!=="mining")return;
- const [tilesRes,mapsRes,statsRes,leaderRes]=await Promise.all([
+ const [tilesRes,mapsRes,statsRes,leaderRes,playersRes]=await Promise.all([
   supabase.from("mining_world_tiles").select("layer,x,y,hp,max_hp,tile_type,mined").eq("layer",activeMiningLayer).order("y").order("x"),
   supabase.from("mining_world_maps").select("layer,cycle_id,reset_at").eq("layer",activeMiningLayer).maybeSingle(),
   supabase.from("mining_world_stats").select("total_hits,gems").eq("user_id",state.user.id).maybeSingle(),
-  supabase.rpc("get_mining_leaderboard")
+  supabase.rpc("get_mining_leaderboard"),
+  supabase.rpc("get_mining_player_positions",{p_layer:activeMiningLayer})
  ]);
  if(tilesRes.error||mapsRes.error)return;
  const hits=Number(statsRes.data?.total_hits||0),resetAt=mapsRes.data?.reset_at;
- const target=$("#mining-map");if(target)target.innerHTML=miningMapMarkup(tilesRes.data||[],activeMiningLayer,hits,resetAt);
+ const target=$("#mining-map");if(target)target.innerHTML=miningMapMarkup(tilesRes.data||[],activeMiningLayer,hits,resetAt,playersRes.data||[]);
  const tabs=$(".mine-layer-tabs");if(tabs)tabs.innerHTML=miningLayerTabsMarkup(hits);
  const board=$(".mining-leaderboard");if(board&&leaderRes.data)board.innerHTML=leaderRes.data.map((p,i)=>`<div class="record"><div><strong>${i+1}. ${esc(p.display_name||"玩家")}</strong></div><b>${fmt(p.total_hits)} 次</b></div>`).join("")||'<div class="empty">目前還沒有挖掘紀錄</div>';
  const gems=$("#mining-gem-count");if(gems)gems.textContent=fmt(statsRes.data?.gems||0);
@@ -244,13 +245,14 @@ async function refreshMiningWorld(){
  const total=$("#mining-map-total");if(total)total.textContent=fmt(hits);
 }
 async function miningPage(){
- const [petsRes,tilesRes,mapsRes,statsRes,leaderRes,pickaxeRes]=await Promise.all([
+ const [petsRes,tilesRes,mapsRes,statsRes,leaderRes,pickaxeRes,playersRes]=await Promise.all([
   supabase.from("mining_pets").select("id,tail,daily_income,acquired_at,last_collected_date").eq("user_id",state.user.id).order("acquired_at",{ascending:false}).limit(300),
   supabase.from("mining_world_tiles").select("layer,x,y,hp,max_hp,tile_type,mined").eq("layer",activeMiningLayer).order("y").order("x"),
   supabase.from("mining_world_maps").select("layer,cycle_id,reset_at").eq("layer",activeMiningLayer).maybeSingle(),
   supabase.from("mining_world_stats").select("total_hits,gems").eq("user_id",state.user.id).maybeSingle(),
   supabase.rpc("get_mining_leaderboard"),
-  supabase.from("mining_pickaxe_upgrades").select("level").eq("user_id",state.user.id).maybeSingle()
+  supabase.from("mining_pickaxe_upgrades").select("level").eq("user_id",state.user.id).maybeSingle(),
+  supabase.rpc("get_mining_player_positions",{p_layer:activeMiningLayer})
  ]);
  if(petsRes.error||tilesRes.error||mapsRes.error||statsRes.error||pickaxeRes.error){
   shell('<div class="container"><div class="empty">挖掘基地讀取失敗：'+esc(petsRes.error?.message||tilesRes.error?.message||mapsRes.error?.message||statsRes.error?.message)+'</div></div>');return;
@@ -272,7 +274,7 @@ async function miningPage(){
    <div class="mine-layer-tabs">${miningLayerTabsMarkup(hits)}</div>
    <div class="mining-current-tool">目前使用：<strong>${miningPickaxeNames[pickaxeLevel]||"木鎬"}</strong><span>每次傷害 ${miningPickaxeDamage[pickaxeLevel]||1}</span><a href="#" data-page="shop">升級鎬子</a></div>
    <div class="mine-map-title"><strong>${layer.name}</strong><span>⛏️ <span id="mining-map-total">${fmt(hits)}</span> 次總挖掘</span></div>
-   <div id="mining-map">${miningMapMarkup(tilesRes.data||[],activeMiningLayer,hits,mapsRes.data?.reset_at)}</div>
+   <div id="mining-map">${miningMapMarkup(tilesRes.data||[],activeMiningLayer,hits,mapsRes.data?.reset_at,playersRes.data||[])}</div>
    <div class="mine-controls"><div class="mine-dpad"><button type="button" data-move-dir="up" aria-label="向上">▲</button><button type="button" data-move-dir="left" aria-label="向左">◀</button><button type="button" data-move-dir="down" aria-label="向下">▼</button><button type="button" data-move-dir="right" aria-label="向右">▶</button></div><button type="button" class="btn mine-action" id="mine-action">⛏️ 挖掘</button><span class="mine-key-hint">長按「挖掘」可連續敲擊・鍵盤 WASD／方向鍵移動</span></div>
    <div class="mine-map-legend"><span><i class="legend-rock"></i>未挖掘</span><span><i class="legend-dug"></i>已挖開</span><span>💎 鑽石格</span><span>✨ 寶石格</span></div>
    <p class="mine-note">普通石塊挖開可獲得鑽石；特殊鑽石格獎勵更多，稀有寶石格可直接獲得寶石。整層 80 格挖完後，45 秒後生成新地圖。</p>
@@ -284,11 +286,12 @@ async function miningPage(){
   miningRealtimeChannel=supabase.channel("shared-mining-map",{config:{presence:{key:state.user.id}}})
    .on("postgres_changes",{event:"*",schema:"public",table:"mining_world_tiles"},()=>refreshMiningWorld())
    .on("postgres_changes",{event:"*",schema:"public",table:"mining_world_maps"},()=>refreshMiningWorld())
+   .on("postgres_changes",{event:"*",schema:"public",table:"mining_player_positions"},()=>refreshMiningWorld())
    .on("postgres_changes",{event:"*",schema:"public",table:"mining_world_stats",filter:"user_id=eq."+state.user.id},()=>refreshMiningWorld())
    .on("presence",{event:"sync"},()=>{const all=miningRealtimeChannel.presenceState();miningRemotePlayers=Object.values(all).flat().filter(p=>p.user_id!==state.user.id);renderRemoteMiningPlayers()})
    .subscribe(async status=>{if(status==="SUBSCRIBED")await trackMiningPosition()});
  }
- if(!miningRefreshTimer)miningRefreshTimer=setInterval(refreshMiningWorld,8000);
+ if(!miningRefreshTimer)miningRefreshTimer=setInterval(async()=>{if(state.page!=="mining")return;try{await supabase.rpc("set_mining_player_position",{p_layer:activeMiningLayer,p_x:miningPlayer.x,p_y:miningPlayer.y,p_direction:miningPlayer.dir})}catch{}refreshMiningWorld()},8000);
 }
 async function inventoryPage(){
   const {data:items,error}=await supabase.from("shop_inventory").select("id,product_name,purchased_at,used_at").eq("user_id",state.user.id).order("purchased_at",{ascending:false}).limit(200);
