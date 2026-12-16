@@ -222,6 +222,7 @@ async function mineInFront(){
  if(!tile){toast("這個位置沒有礦石");return}
  if(tile.mined&&!miningMapResetReady){toast("這條通道已經挖開了");return}
  miningPlayer.busy=true;
+ miningNextMineAt=Date.now()+miningCooldownMs;updateMiningCountdown();
  const button=$("#mine-action");if(button)button.disabled=true;
  try{
   const {data,error}=await supabase.rpc("mine_shared_tile",{p_layer:activeMiningLayer,p_x:x,p_y:y});
@@ -311,6 +312,7 @@ async function miningPage(){
   <section class="panel"><div class="section-head"><div><h2>🏆 挖掘貢獻排行榜</h2><p>依累積挖掘次數排名</p></div></div><div class="list mining-leaderboard">${leaderboard.map((p,i)=>`<div class="record"><div><strong>${i+1}. ${esc(p.display_name||"玩家")}</strong></div><b>${fmt(p.total_hits)} 次</b></div>`).join("")||'<div class="empty">目前還沒有挖掘紀錄</div>'}</div></section>
   <section class="panel"><div class="section-head"><div><h2>🎒 我的挖掘寵物</h2><p>每隻寵物獨立累積收益；挖礦技能以最高尾數寵物為準，不重複疊加</p></div></div><div class="mining-pets">${rows.map(p=>`<article class="mining-pet tail-${p.tail}"><div class="mining-pet-icon">${"🦊".repeat(Math.min(p.tail,3))}</div><div><strong>${["","一尾","二尾","三尾","四尾","五尾","六尾","七尾","八尾","九尾"][p.tail]}</strong><p>每日 +💎 ${fmt(p.daily_income)}</p><small class="mining-pet-skill">技能：${miningPetSkillText[p.tail]||"無"}${Number(p.tail)===bestPetTail?' · 生效中':''}</small><small>已累積 ${dayDiff(p.last_collected_date,today)} 天</small></div></article>`).join("")||'<div class="empty">目前還沒有挖掘寵物，先孵化一顆狩獵蛋吧！</div>'}</div></section>
  </div>`);
+ startMiningCountdown();
  if(!miningRealtimeChannel){
   miningRealtimeChannel=supabase.channel("shared-mining-map",{config:{presence:{key:state.user.id}}})
    .on("postgres_changes",{event:"*",schema:"public",table:"mining_world_tiles"},()=>refreshMiningWorld())
