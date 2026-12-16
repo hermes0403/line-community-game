@@ -6,7 +6,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (s) => document.querySelector(s);
 const state = { user:null, profile:null, page:"home", tasks:[], announcements:[], products:[], adminPlayers:[], authMode:"create", newCredentials:null, loading:false };
 let presenceHeartbeatTimer=null, adminPresenceTimer=null, miningRealtimeChannel=null, miningRefreshTimer=null, activeMiningLayer=1;
-let miningTileCache=new Map(), miningRemotePlayers=[], miningHoldTimer=null, miningMoveTimer=null, miningPositionSyncTimer=null, miningMapResetReady=false, skipMiningClick=false, skipMiningMoveClick=false, lastMiningTrackAt=0, lastMiningKeyMoveAt=0;
+let miningTileCache=new Map(), miningRemotePlayers=[], miningHoldTimer=null, miningMoveTimer=null, miningPositionSyncTimer=null, miningMapResetReady=false, skipMiningClick=false, skipMiningMoveClick=false, lastMiningTrackAt=0, lastMiningKeyMoveAt=0, miningCooldownMs=3000, miningNextMineAt=0, miningCountdownTimer=null;
 const miningPlayer={x:0.15,y:3.5,dir:"right",busy:false};
 const presenceSessionId=crypto.randomUUID();
 const esc = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -133,11 +133,11 @@ async function shopPage(){
   if(productError||purchaseError||pickaxeError){shell('<div class="container"><div class="empty">商城資料讀取失敗：'+esc(productError?.message||purchaseError?.message||pickaxeError?.message)+'</div></div>');return}
   const pickaxeLevel=Number(pickaxeRow?.level||0);
   const pickaxeItems=[
-   {level:0,name:"木鎬",icon:"🪵",price:0,effect:"每次挖掘傷害 1"},
-   {level:1,name:"石鎬",icon:"🪨",price:300,effect:"每次挖掘傷害 2"},
-   {level:2,name:"鐵鎬",icon:"⛏️",price:800,effect:"傷害 2，挖開時 5% 機率額外 +1 鑽石"},
-   {level:3,name:"金鎬",icon:"🥇",price:1800,effect:"每次挖掘傷害 3"},
-   {level:4,name:"鑽石鎬",icon:"💎",price:4000,effect:"傷害 3，挖開礦石固定額外 +1 鑽石"}
+   {level:0,name:"木鎬",icon:"🪵",price:0,effect:"傷害 1・每 3 秒挖掘一次"},
+   {level:1,name:"石鎬",icon:"🪨",price:300,effect:"傷害 2・每 2.7 秒挖掘一次"},
+   {level:2,name:"鐵鎬",icon:"⛏️",price:800,effect:"傷害 2・每 2.3 秒挖掘一次"},
+   {level:3,name:"金鎬",icon:"🥇",price:1800,effect:"傷害 3・每 2 秒挖掘一次"},
+   {level:4,name:"鑽石鎬",icon:"💎",price:4000,effect:"傷害 3・每 1.5 秒挖掘一次"}
   ];
   const pickaxeShop='<div class="pickaxe-list"><div class="section-head"><div><h2>⛏️ 鎬子</h2></div></div><div class="pickaxe-grid">'+pickaxeItems.map(item=>{
     const action=item.level===pickaxeLevel?'<span class="tag">使用中</span>':item.level<pickaxeLevel?'<span class="tag">已擁有</span>':item.level===pickaxeLevel+1?'<button class="btn" data-buy-pickaxe="'+item.level+'">購買</button>':'<span class="tag">未解鎖</span>';
@@ -156,6 +156,7 @@ async function shopPage(){
 const miningPetSkillText=["","挖開礦石時 3% 機率額外 +1 鑽石","挖開礦石時 4% 機率額外 +1 鑽石","挖開礦石時 5% 機率額外 +1 鑽石","挖開礦石時 5% 機率額外 +2 鑽石","挖開礦石時 6% 機率額外 +2 鑽石","挖開礦石時 6% 機率額外 +3 鑽石","挖開礦石時 7% 機率額外 +3 鑽石","挖開礦石時 8% 機率額外 +4 鑽石","挖開礦石時 10% 機率額外 +5 鑽石"];
 const miningPickaxeNames=["木鎬","石鎬","鐵鎬","金鎬","鑽石鎬"];
 const miningPickaxeDamage=[1,2,2,3,3];
+const miningPickaxeCooldowns=[3000,2700,2300,2000,1500];
 const miningLayers=[
  {layer:1,name:"淺層礦坑",unlock:0},
  {layer:2,name:"水晶礦坑",unlock:100},
@@ -200,8 +201,20 @@ function moveMiningPlayer(dir){
  if(avatar){avatar.style.left=(nx*10)+"%";avatar.style.top=(ny/8*100)+"%"}
  trackMiningPosition();
 }
+function updateMiningCountdown(){
+ const el=$("#mine-countdown");if(!el)return;
+ const left=Math.max(0,miningNextMineAt-Date.now());
+ el.textContent=left>0?`下一次 ${(left/1000).toFixed(1)}s`:"可挖掘";
+ el.classList.toggle("is-ready",left<=0);
+}
+function startMiningCountdown(){
+ if(miningCountdownTimer)clearInterval(miningCountdownTimer);
+ updateMiningCountdown();
+ miningCountdownTimer=setInterval(updateMiningCountdown,100);
+}
 async function mineInFront(){
  if(state.page!=="mining"||miningPlayer.busy)return;
+ if(Date.now()<miningNextMineAt){updateMiningCountdown();return;}
  const vectors={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
  const [dx,dy]=vectors[miningPlayer.dir]||[1,0],x=Math.floor(miningPlayer.x+dx*.55)+1,y=Math.floor(miningPlayer.y+dy*.55)+1;
  if(x<1||x>10||y<1||y>8){toast("前方沒有可挖掘的岩石");return}
@@ -213,6 +226,8 @@ async function mineInFront(){
  try{
   const {data,error}=await supabase.rpc("mine_shared_tile",{p_layer:activeMiningLayer,p_x:x,p_y:y});
   if(error)throw error;
+  miningNextMineAt=Date.now()+Number(data?.cooldown_seconds?data.cooldown_seconds*1000:miningCooldownMs);
+  updateMiningCountdown();
   if(data?.diamond_reward||data?.gem_reward){
    state.profile.score=Number(state.profile.score||0)+Number(data.diamond_reward||0);
    toast("挖掘完成！"+(data.diamond_reward?"獲得 💎 "+data.diamond_reward:"")+(data.gem_reward?" ＋ ✨ 寶石 ×1":""));
@@ -271,6 +286,8 @@ async function miningPage(){
  }
  const rows=petsRes.data||[],stats=statsRes.data||{total_hits:0,gems:0},hits=Number(stats.total_hits||0);
  const pickaxeLevel=Number(pickaxeRes.data?.level||0);
+ miningCooldownMs=miningPickaxeCooldowns[pickaxeLevel]||3000;
+ miningNextMineAt=0;
  const bestPetTail=rows.reduce((best,p)=>Math.max(best,Number(p.tail)||0),0);
  const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Taipei"});
  const dayDiff=(from,to)=>Math.max(0,Math.round((Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z"))/86400000));
@@ -287,7 +304,7 @@ async function miningPage(){
    <div class="mining-current-tool">目前使用：<strong>${miningPickaxeNames[pickaxeLevel]||"木鎬"}</strong><span>每次傷害 ${miningPickaxeDamage[pickaxeLevel]||1}</span><a href="#" data-page="shop">升級鎬子</a></div>
    <div class="mine-map-title"><strong>${layer.name}</strong><span>⛏️ <span id="mining-map-total">${fmt(hits)}</span> 次總挖掘</span></div>
    <div id="mining-map">${miningMapMarkup(tilesRes.data||[],activeMiningLayer,hits,mapsRes.data?.reset_at,playersRes.data||[])}</div>
-   <div class="mine-controls"><div class="mine-dpad"><button type="button" data-move-dir="up" aria-label="向上">▲</button><button type="button" data-move-dir="left" aria-label="向左">◀</button><button type="button" data-move-dir="down" aria-label="向下">▼</button><button type="button" data-move-dir="right" aria-label="向右">▶</button></div><button type="button" class="btn mine-action" id="mine-action">⛏️ 挖掘</button><span class="mine-key-hint">長按「挖掘」可連續敲擊・鍵盤 WASD／方向鍵移動</span></div>
+   <div class="mine-controls"><div class="mine-dpad"><button type="button" data-move-dir="up" aria-label="向上">▲</button><button type="button" data-move-dir="left" aria-label="向左">◀</button><button type="button" data-move-dir="down" aria-label="向下">▼</button><button type="button" data-move-dir="right" aria-label="向右">▶</button></div><button type="button" class="btn mine-action" id="mine-action">⛏️ 挖掘</button><span class="mine-countdown" id="mine-countdown" aria-live="off">可挖掘</span><span class="mine-key-hint">長按「挖掘」可連續敲擊・鍵盤 WASD／方向鍵移動</span></div>
    <div class="mine-map-legend"><span><i class="legend-rock"></i>未挖掘</span><span><i class="legend-dug"></i>已挖開</span><span>💎 鑽石格</span><span>✨ 寶石格</span></div>
    <p class="mine-note">普通石塊挖開可獲得鑽石；特殊鑽石格獎勵更多，稀有寶石格可直接獲得寶石。整層 80 格挖完後，45 秒後生成新地圖。</p>
   </section>
@@ -525,7 +542,7 @@ document.addEventListener("pointerdown",e=>{
  skipMiningClick=true;
  mineInFront();
  if(miningHoldTimer)clearInterval(miningHoldTimer);
- miningHoldTimer=setInterval(()=>mineInFront(),3100);
+ miningHoldTimer=setInterval(()=>{if(Date.now()>=miningNextMineAt&&!miningPlayer.busy)mineInFront()},100);
 });
 const stopMiningHold=()=>{if(miningHoldTimer){clearInterval(miningHoldTimer);miningHoldTimer=null}};
 document.addEventListener("pointerup",stopMiningHold);
