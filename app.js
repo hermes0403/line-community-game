@@ -175,11 +175,11 @@ function miningMapMarkup(tiles,layer,totalHits,resetAt,players=[]){
   const tile=map.get(`${x}-${y}`);
   const mined=!!tile?.mined&&!resetReady;
   const revealed=mined?tile.tile_type:null;
-  const icon=revealed==="gem"?"✨":revealed==="diamond"?"💎":"";
+  const minedClass=revealed==="gem"?" dug-gem":revealed==="diamond"?" dug-diamond":"";
   const vein=tile?.tile_type==="gem"?"✧":tile?.tile_type==="diamond"?"◆":"";
   const hp=Number(tile?.hp||0),max=Number(tile?.max_hp||1);
   const damage=!mined&&tile&&hp<max;
-  cells.push(`<div class="mine-cell ${mined?"dug":damage?"damaged":"rock"}" data-mine-x="${x}" data-mine-y="${y}" aria-label="${mined?"已挖開": "岩石"}">${mined?icon:(damage?"🪨":vein?`<span class="mine-vein mine-vein-${tile.tile_type}">${vein}</span>`:"🪨")}${damage?`<small>${hp}/${max}</small>`:""}</div>`);
+  cells.push(`<div class="mine-cell ${mined?"dug"+minedClass:damage?"damaged":"rock"}" data-mine-x="${x}" data-mine-y="${y}" aria-label="${mined?"已挖開": "岩石"}">${mined?"":(damage?"🪨":vein?`<span class="mine-vein mine-vein-${tile.tile_type}">${vein}</span>`:"🪨")}${damage?`<small>${hp}/${max}</small>`:""}</div>`);
  }
  const avatarLeft=miningPlayer.x*10,avatarTop=(miningPlayer.y/8)*100;
  const fallbackPlayers=(players||[]).filter(p=>p.user_id!==state.user?.id).map(p=>`<div class="mine-avatar mine-other-avatar" style="left:${Number(p.x)===0?1.5:(Number(p.x)-.5)*10}%;top:${((Number(p.y)-.5)/8)*100}%" title="${esc(p.display_name||"玩家")}">🧑<small>${esc((p.display_name||"玩家").slice(0,6))}</small></div>`).join("");
