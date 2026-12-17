@@ -1,76 +1,83 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070914"><title>星塵閃避｜STAR DUST</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#20252b">
+<title>星塵閃避</title>
 <style>
-:root{color-scheme:dark;--cyan:#8af5ff;--violet:#a18aff;--pink:#ff648e}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#070914;color:#f5f7ff;font-family:system-ui,"Noto Sans TC",sans-serif}
-body{min-height:100svh;background:radial-gradient(ellipse at 50% -20%,#292653 0,transparent 55%),#070914}
-.app{width:min(100%,780px);margin:auto;padding:12px 12px 22px}
-header{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 10px}.logo{font-weight:950;letter-spacing:2px;font-size:13px}.logo span{color:var(--cyan)}.tag{font-size:10px;color:#a8abc6;letter-spacing:1px}
-.intro{display:flex;align-items:end;justify-content:space-between;margin:8px 3px 12px;gap:10px}.intro h1{font-size:clamp(24px,6vw,34px);margin:0}.intro p{font-size:11px;color:#a8abc6;margin:4px 0 0}
-.hud{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:9px}.cell{background:#15182a;border:1px solid #ffffff16;border-radius:12px;padding:8px 11px}.cell small{display:block;color:#9299b9;font-size:10px}.cell b{font-size:19px;font-variant-numeric:tabular-nums}
-.stage{position:relative;overflow:hidden;border:1px solid #55518a;border-radius:20px;background:#080d20;box-shadow:0 18px 55px #000b}canvas{width:100%;height:min(68svh,650px);min-height:420px;display:block;touch-action:none}
-.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:#070a19c9;backdrop-filter:blur(7px);text-align:center}.overlay[hidden]{display:none}.panel{width:min(350px,100%);padding:23px 19px;border:1px solid #ffffff25;border-radius:19px;background:linear-gradient(145deg,#24264a,#121629);box-shadow:0 16px 55px #0009}.symbol{font-size:42px;color:var(--cyan);text-shadow:0 0 24px #7cf4ff99}.panel h2{font-size:22px;margin:6px 0}.panel p{font-size:12px;line-height:1.8;color:#b7bbd4;margin:8px 0 16px}.btn{border:0;border-radius:12px;padding:12px 22px;background:linear-gradient(120deg,#7cf4ff,#8272ff);color:#07101c;font-weight:900;font-size:14px}
-.controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:12px 3px 0}.move{height:56px;border:1px solid #5b5b8c;border-radius:14px;background:linear-gradient(145deg,#26294a,#171a30);color:#eafaff;font-size:24px;font-weight:900;touch-action:manipulation}.move:active{transform:scale(.97);background:#34385d}.centerhint{text-align:center;color:#a1a8c7;font-size:10px;line-height:1.6}.pause{border:1px solid #ffffff22;border-radius:10px;padding:8px 11px;background:#1b1e34;color:#e8ebff;font-size:11px}
-.tip{text-align:center;color:#9299b9;font-size:10px;margin:9px 0 0}
-@media(min-width:650px){.app{padding-top:20px}canvas{height:min(70vh,650px)}}
-@media(max-width:420px){.app{padding:9px 9px 18px}.cell{padding:7px}.cell b{font-size:17px}canvas{min-height:390px}.move{height:52px}}
-</style></head>
-<body><main class="app">
-<header><div class="logo">✦ <span>STAR DUST</span> / DODGE</div><div class="tag">FIRST-PERSON RUN</div></header>
-<section class="intro"><div><h1>星塵閃避</h1><p>高速穿越隕石帶，迎面危機即將抵達。</p></div><button class="pause" id="pause" disabled>Ⅱ 暫停</button></section>
-<section class="hud"><div class="cell"><small>本局分數</small><b id="score">0</b></div><div class="cell"><small>最高紀錄</small><b id="best">0</b></div><div class="cell"><small>能量星</small><b id="stars">0</b></div></section>
-<section class="stage"><canvas id="view" aria-label="第一人稱星塵閃避遊戲畫面"></canvas>
-<div class="overlay" id="overlay"><div class="panel"><div class="symbol" id="symbol">✦</div><h2 id="title">準備進入星塵帶？</h2><p id="message">隕石會從遠方高速迎面逼近。左右切換三條航道閃避，收集能量星。撐越久，速度越快。</p><button class="btn" id="start">開始衝刺</button></div></div></section>
-<section class="controls"><button class="move" id="left" aria-label="向左">◀</button><div class="centerhint">三條航道<br>← → / A D / 滑動</div><button class="move" id="right" aria-label="向右">▶</button></section>
-<div class="tip">手機可滑動畫面或按方向鍵；電腦使用 A / D 或 ← / →</div>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#20252b;color:#f4f0df;font-family:ui-rounded,"Noto Sans TC",system-ui,sans-serif}
+body{display:grid;place-items:center}
+#game{position:relative;width:min(100vw,760px);height:100dvh;max-height:980px;overflow:hidden;background:#283139;touch-action:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.top{position:absolute;top:max(14px,env(safe-area-inset-top));left:18px;right:18px;display:flex;align-items:center;justify-content:space-between;pointer-events:none;text-shadow:0 2px 4px #111}
+.name{font-size:14px;font-weight:800;letter-spacing:2px;opacity:.9}
+.score{font-size:18px;font-weight:900}
+.hint{position:absolute;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));text-align:center;font-size:12px;letter-spacing:1px;color:#e8e4d5a8;pointer-events:none}
+#again{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #f4f0df;border-radius:999px;padding:12px 23px;background:#283139;color:#f4f0df;font-size:15px;font-weight:800;display:none;box-shadow:3px 4px 0 #1118}
+#again:active{transform:translate(-50%,-48%)}
+</style>
+</head>
+<body>
+<main id="game">
+<canvas id="c"></canvas>
+<div class="top"><div class="name">✳ 星塵閃避</div><div class="score" id="score">0</div></div>
+<div class="hint" id="hint">按住畫面移動小星星，躲開亂飛的石頭 ✦</div>
+<button id="again">再玩一次 ↻</button>
 </main>
 <script>
 (()=>{
-const canvas=document.getElementById('view'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
-let w=0,h=0,dpr=1,last=0,raf=0,active=false,paused=false,elapsed=0,score=0,stars=0,best=+(localStorage.getItem('stardust-firstperson-best')||0),lane=1,objects=[],particles=[],spawn=0,shake=0,flash=0,travel=0,warning=0,combo=0;
-$('best').textContent=best;
-const horizon=()=>h*.22,ground=()=>h*1.04;
-function roadX(l,z){const spread=w*(.12+.43*Math.pow(z,1.28));return w/2+(l-1)*spread*.67}
-function roadY(z){return horizon()+(ground()-horizon())*z}
-function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);w=r.width;h=r.height;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+const canvas=document.querySelector('#c'),ctx=canvas.getContext('2d'),scoreEl=document.querySelector('#score'),hint=document.querySelector('#hint'),again=document.querySelector('#again'),root=document.querySelector('#game');
+let W=0,H=0,D=1,player={x:0,y:0,tx:0},rocks=[],dust=[],score=0,best=+(localStorage.getItem('star-doodle-best')||0),time=0,last=0,spawn=0,playing=true,dead=false,pointer=false;
+const rand=(a,b)=>a+Math.random()*(b-a);
+function resize(){const r=root.getBoundingClientRect();W=r.width;H=r.height;D=Math.min(devicePixelRatio||1,2);canvas.width=W*D;canvas.height=H*D;ctx.setTransform(D,0,0,D,0,0);player.y=H*.78;if(!player.x)player.x=W/2;player.tx=player.x;draw()}
 window.addEventListener('resize',resize);
+function scribbleLine(x1,y1,x2,y2,color,width=2){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo((x1+x2)/2+rand(-2,2),(y1+y2)/2+rand(-2,2),x2,y2);ctx.stroke()}
 function background(){
- const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#101735');g.addColorStop(.48,'#11162e');g.addColorStop(1,'#050713');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
- for(let i=0;i<95;i++){let x=(i*137.31%w),y=(i*71.17%Math.max(1,horizon()));ctx.globalAlpha=.18+(i%5)*.09;ctx.fillStyle=i%7===0?'#b6a8ff':'#d8faff';ctx.fillRect(x,y,1+(i%3)*.35,1+(i%3)*.35)}ctx.globalAlpha=1;
- const hy=horizon(),glow=ctx.createRadialGradient(w/2,hy,1,w/2,hy,w*.48);glow.addColorStop(0,'#8b72ff55');glow.addColorStop(1,'#1a174000');ctx.fillStyle=glow;ctx.fillRect(0,0,w,hy+65);
- ctx.beginPath();ctx.moveTo(w*.37,hy);ctx.lineTo(w*.63,hy);ctx.lineTo(w*1.15,ground());ctx.lineTo(-w*.15,ground());ctx.closePath();ctx.fillStyle='#10152b';ctx.fill();
- ctx.strokeStyle='#7d8cff';ctx.lineWidth=2;ctx.globalAlpha=.55;ctx.beginPath();ctx.moveTo(w*.37,hy);ctx.lineTo(-w*.15,ground());ctx.moveTo(w*.63,hy);ctx.lineTo(w*1.15,ground());ctx.stroke();ctx.globalAlpha=1;
- for(let j=0;j<2;j++){const xt=w*(.5+(j?1:-1)*.13),xb=w*(.5+(j?1:-1)*.58);ctx.strokeStyle='#9ba5ff';ctx.globalAlpha=.38;ctx.lineWidth=1.5;ctx.setLineDash([10,13]);ctx.lineDashOffset=-travel*40;ctx.beginPath();ctx.moveTo(xt,hy);ctx.lineTo(xb,ground());ctx.stroke();ctx.setLineDash([])}ctx.globalAlpha=1;
- for(let i=0;i<17;i++){const z=((i/17+travel*.9)%1),y=roadY(z),half=w*(.12+.43*Math.pow(z,1.28));ctx.strokeStyle='#9ba5ff';ctx.globalAlpha=.04+z*.16;ctx.lineWidth=1+z*2;ctx.beginPath();ctx.moveTo(w/2-half,y);ctx.lineTo(w/2+half,y);ctx.stroke()}ctx.globalAlpha=1;
+ ctx.fillStyle='#283139';ctx.fillRect(0,0,W,H);
+ // quiet chalkboard grain and loose doodle stars
+ for(let i=0;i<95;i++){const x=(i*97.13)%W,y=(i*173.7)%H;ctx.globalAlpha=.035+(i%4)*.012;ctx.fillStyle='#f3efdf';ctx.fillRect(x,y,1.2,1.2)}ctx.globalAlpha=1;
+ ctx.save();ctx.globalAlpha=.13;ctx.strokeStyle='#e9e4d4';ctx.lineWidth=2;
+ for(let i=0;i<8;i++){let x=(i*113+43)%W,y=(i*157+90)%H,r=5+i%3*2;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(x-r-4,y);ctx.lineTo(x+r+4,y);ctx.moveTo(x,y-r-4);ctx.lineTo(x,y+r+4);ctx.stroke()}ctx.restore();
 }
-function rock(o){const z=o.z,x=roadX(o.lane,z),y=roadY(z),size=7+z*53;ctx.save();ctx.translate(x,y);ctx.rotate(o.spin);ctx.shadowBlur=9+z*24;ctx.shadowColor=o.type==='meteor'?'#ffad67':'#ff557f';const grad=ctx.createRadialGradient(-size*.25,-size*.3,1,0,0,size);grad.addColorStop(0,o.type==='meteor'?'#ffe0a0':'#ffb0c4');grad.addColorStop(.45,o.type==='meteor'?'#ff965d':'#ff597f');grad.addColorStop(1,'#6d315f');ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(-size*.7,-size*.55);ctx.lineTo(-size*.16,-size);ctx.lineTo(size*.62,-size*.75);ctx.lineTo(size,-size*.05);ctx.lineTo(size*.52,size*.73);ctx.lineTo(-size*.38,size*.88);ctx.lineTo(-size,-size*.02);ctx.closePath();ctx.fill();ctx.strokeStyle='#ffd6e1';ctx.globalAlpha=.48;ctx.lineWidth=1+z;ctx.stroke();ctx.restore()}
-function star(o){const z=o.z,x=roadX(o.lane,z),y=roadY(z),r=5+z*19;ctx.save();ctx.translate(x,y);ctx.rotate(elapsed*2.5);ctx.shadowBlur=28;ctx.shadowColor='#7cf4ff';ctx.fillStyle='#a8f8ff';ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2?r*.4:r;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}ctx.closePath();ctx.fill();ctx.restore()}
-function ship(){const x=roadX(lane,1),y=h*.86;ctx.save();ctx.translate(x,y);ctx.shadowBlur=30;ctx.shadowColor='#6feeff';ctx.fillStyle='#b8faff';ctx.beginPath();ctx.moveTo(0,-28);ctx.lineTo(21,21);ctx.lineTo(0,13);ctx.lineTo(-21,21);ctx.closePath();ctx.fill();ctx.fillStyle='#6576ff';ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(7,10);ctx.lineTo(0,6);ctx.lineTo(-7,10);ctx.closePath();ctx.fill();ctx.fillStyle='#ffb66b';ctx.globalAlpha=.85;ctx.beginPath();ctx.moveTo(-5,18);ctx.lineTo(0,32+Math.sin(elapsed*22)*5);ctx.lineTo(5,18);ctx.fill();ctx.restore()}
-function draw(){ctx.save();if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);background();objects.slice().sort((a,b)=>a.z-b.z).forEach(o=>o.type==='star'?star(o):rock(o));particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;ship();if(warning>0){ctx.fillStyle='#ff4b72';ctx.globalAlpha=warning*.12;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1}ctx.restore()}
-function burst(x,y,color){for(let i=0;i<22;i++){const a=Math.random()*Math.PI*2,s=35+Math.random()*170;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.45+Math.random()*.45,r:1+Math.random()*3,color})}}
-function chooseLane(){const blocked=[];const n=elapsed>35&&Math.random()<.35?2:1;while(blocked.length<n){const l=Math.floor(Math.random()*3);if(!blocked.includes(l))blocked.push(l)}return blocked}
-function spawnWave(){const lanes=chooseLane();lanes.forEach((l,i)=>objects.push({lane:l,z:0,type:'rock',spin:Math.random()*5,phase:Math.random()*6}));if(Math.random()<.28){let free=[0,1,2].filter(l=>!lanes.includes(l));objects.push({lane:free[Math.floor(Math.random()*free.length)],z:.08,type:'star',spin:0})}}
-function reset(){elapsed=0;score=0;stars=0;lane=1;objects=[];particles=[];spawn=.9;shake=0;flash=0;travel=0;warning=0;combo=0;$('score').textContent=0;$('stars').textContent=0}
-function overlay(sym,title,msg,btn){$('symbol').textContent=sym;$('title').textContent=title;$('message').textContent=msg;$('start').textContent=btn;$('overlay').hidden=false}
-function end(){active=false;$('pause').disabled=true;best=Math.max(best,score);localStorage.setItem('stardust-firstperson-best',best);$('best').textContent=best;overlay('✦','衝刺結束','本局 '+score+' 分，收集 '+stars+' 顆能量星。最高紀錄 '+best+' 分。','再衝一次')}
-function update(dt){
- elapsed+=dt;const pace=.34+Math.min(.72,elapsed*.009);travel+=dt*pace;score=Math.floor(elapsed*12)+stars*60;$('score').textContent=score;
- spawn-=dt;if(spawn<=0){spawnWave();spawn=Math.max(.43,1.05-elapsed*.008)+Math.random()*.24}
- objects.forEach(o=>o.z+=dt*pace*(o.type==='star'?.82:1));objects=objects.filter(o=>o.z<1.16);
- for(const o of objects){if(o.z>.91&&o.z<1.09&&o.lane===lane){if(o.type==='star'){stars++;$('stars').textContent=stars;burst(roadX(lane,1),h*.82,'#8cf7ff');o.z=2;combo++}else{warning=1;shake=10;burst(roadX(lane,1),h*.82,'#ff648e');end();return}}}
- particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;p.vx*=.97;p.vy*=.97});particles=particles.filter(p=>p.life>0);shake=Math.max(0,shake-dt*35);warning=Math.max(0,warning-dt*2.8)
+function drawPlayer(){
+ const x=player.x,y=player.y;ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(time*5)*.08);
+ ctx.strokeStyle='#fff7df';ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';
+ // intentionally imperfect hand-drawn star character
+ ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(5,-5);ctx.lineTo(17,-3);ctx.lineTo(8,5);ctx.lineTo(10,17);ctx.lineTo(0,11);ctx.lineTo(-10,17);ctx.lineTo(-8,5);ctx.lineTo(-17,-3);ctx.lineTo(-5,-5);ctx.closePath();ctx.stroke();
+ ctx.fillStyle='#fff7df';ctx.beginPath();ctx.arc(-4,0,1.7,0,7);ctx.arc(4,0,1.7,0,7);ctx.fill();
+ ctx.restore();
 }
-function loop(t){if(!active||paused)return;const dt=Math.min((t-last)/1000,.04);last=t;update(dt);draw();if(active)raf=requestAnimationFrame(loop)}
-function start(){cancelAnimationFrame(raf);reset();active=true;paused=false;$('overlay').hidden=true;$('pause').disabled=false;$('pause').textContent='Ⅱ 暫停';last=performance.now();raf=requestAnimationFrame(loop)}
-function togglePause(){if(!active&&!paused)return;if(!paused){paused=true;cancelAnimationFrame(raf);$('pause').textContent='▶ 繼續';overlay('Ⅱ','暫停中','準備好就繼續衝刺。','繼續遊戲')}else{paused=false;$('overlay').hidden=true;$('pause').textContent='Ⅱ 暫停';last=performance.now();raf=requestAnimationFrame(loop)}}
-function move(d){if(!active||paused)return;lane=Math.max(0,Math.min(2,lane+d))}
-$('left').addEventListener('pointerdown',e=>{e.preventDefault();move(-1)});$('right').addEventListener('pointerdown',e=>{e.preventDefault();move(1)});
-$('start').addEventListener('click',()=>paused?togglePause():start());$('pause').addEventListener('click',togglePause);
-window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')move(-1);if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')move(1);if(e.key===' '&&active)togglePause()});
-let sx=0,sy=0;canvas.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});canvas.addEventListener('pointerup',e=>{const dx=e.clientX-sx;if(Math.abs(dx)>24)move(dx<0?-1:1)});
-resize();draw();
+function drawRock(o){
+ ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.rot);ctx.strokeStyle=o.color;ctx.lineWidth=2.8;ctx.lineCap='round';ctx.lineJoin='round';
+ const s=o.r;ctx.beginPath();ctx.moveTo(-s*.8,-s*.25);ctx.lineTo(-s*.45,-s*.85);ctx.lineTo(s*.2,-s*.95);ctx.lineTo(s*.85,-s*.35);ctx.lineTo(s*.7,s*.55);ctx.lineTo(0,s*.9);ctx.lineTo(-s*.75,s*.45);ctx.closePath();ctx.stroke();
+ scribbleLine(-s*.25,-s*.2,s*.25,s*.15,o.color,1.5);ctx.restore();
+}
+function draw(){
+ background();
+ // drifting tiny chalk dust
+ dust.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#fff1d0';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()});ctx.globalAlpha=1;
+ rocks.forEach(drawRock);drawPlayer();
+ if(dead){ctx.fillStyle='#171d22aa';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff3dc';ctx.textAlign='center';ctx.font='bold 26px ui-rounded,system-ui';ctx.fillText('哎呀，撞到了！',W/2,H*.43);ctx.font='14px ui-rounded,system-ui';ctx.fillText('這次拿了 '+score+' 分',W/2,H*.43+30)}
+}
+function burst(x,y){for(let i=0;i<13;i++){let a=rand(0,Math.PI*2),v=rand(35,150);dust.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rand(.25,.65),r:rand(1,3)})}}
+function spawnRock(){let r=rand(12,24);rocks.push({x:rand(r+8,W-r-8),y:-r-5,r,vy:rand(125,205)+Math.min(150,time*3.2),vx:rand(-24,24),rot:rand(0,6),spin:rand(-2,2),color:['#f1e8cc','#d9d2bd','#f4c7a1'][Math.floor(rand(0,3))]})}
+function finish(){dead=true;playing=false;burst(player.x,player.y);hint.textContent='最高紀錄 '+best+' 分';again.style.display='block';}
+function reset(){rocks=[];dust=[];score=0;time=0;spawn=.4;dead=false;playing=true;player.x=W/2;player.tx=W/2;scoreEl.textContent='0';hint.textContent='按住畫面移動小星星，躲開亂飛的石頭 ✦';again.style.display='none';last=performance.now();requestAnimationFrame(loop)}
+function loop(t){if(!playing)return;let dt=Math.min((t-last)/1000,.04);last=t;time+=dt;score=Math.floor(time*10);scoreEl.textContent=score;player.x+=(player.tx-player.x)*Math.min(1,dt*13);spawn-=dt;if(spawn<=0){spawnRock();spawn=Math.max(.28,.85-time*.009)+rand(0,.3)}
+ rocks.forEach(o=>{o.x+=o.vx*dt;o.y+=o.vy*dt;o.rot+=o.spin*dt;if(o.x<o.r||o.x>W-o.r)o.vx*=-1});
+ rocks=rocks.filter(o=>o.y<H+o.r);dust.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;p.vx*=.97;p.vy*=.97});dust=dust.filter(p=>p.life>0);
+ for(const o of rocks){let dx=o.x-player.x,dy=o.y-player.y;if(dx*dx+dy*dy<(o.r+12)*(o.r+12)){finish();break}}
+ draw();if(playing)requestAnimationFrame(loop)}
+function setTarget(x){player.tx=Math.max(22,Math.min(W-22,x))}
+canvas.addEventListener('pointerdown',e=>{pointer=true;canvas.setPointerCapture(e.pointerId);setTarget(e.clientX-root.getBoundingClientRect().left)});
+canvas.addEventListener('pointermove',e=>{if(pointer)setTarget(e.clientX-root.getBoundingClientRect().left)});
+canvas.addEventListener('pointerup',()=>pointer=false);canvas.addEventListener('pointercancel',()=>pointer=false);
+window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')setTarget(player.tx-38);if(e.key==='ArrowRight'||e.key==='d')setTarget(player.tx+38);if(dead&&(e.key===' '||e.key==='Enter'))reset()});
+again.addEventListener('click',reset);
+resize();last=performance.now();requestAnimationFrame(loop);
 })();
-</script></body></html>
+</script>
+</main>
+</body></html>
