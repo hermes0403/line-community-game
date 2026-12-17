@@ -7,10 +7,15 @@
   <meta name="description" content="LINE 社群遊戲平台" />
   <title>社群遊戲中心</title>
   <link rel="stylesheet" href="./styles.css?v=cave-touch-crystal-v2-20261216" />
+  <style>
+    .arcade-entry{display:inline-flex;align-items:center;gap:6px;padding:9px 12px;border:1px solid #665a9b;border-radius:11px;background:linear-gradient(135deg,#393052,#242039);color:#eee8ff;text-decoration:none;font-size:12px;font-weight:800;white-space:nowrap}
+    .topbar-actions{display:flex;align-items:center;gap:10px;min-width:0}
+    @media(max-width:600px){.topbar{padding-left:12px;padding-right:12px}.arcade-entry{padding:8px 9px;font-size:11px}.account{gap:6px}.account .email{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+  </style>
 </head>
 <body>
   <div id="app">
-    <header class="topbar"><div class="brand"><span class="brand-mark">✦</span><div><strong>社群遊戲中心</strong><small>COMMUNITY GAME</small></div></div><div id="account-area"></div></header>
+    <header class="topbar"><div class="brand"><span class="brand-mark">✦</span><div><strong>社群遊戲中心</strong><small>COMMUNITY GAME</small></div></div><div class="topbar-actions"><a class="arcade-entry" href="./arcade.html">🎮 小遊戲</a><div id="account-area"></div></div></header>
     <main id="main"><div class="loading">正在連線遊戲資料庫…</div></main>
     <nav class="bottom-nav" id="bottom-nav" hidden>
       <button data-page="home" class="active"><span>⌂</span>首頁</button>
