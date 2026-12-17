@@ -1,93 +1,74 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#100f1b">
-<title>星塵閃避｜獨立遊戲</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b18"><title>星塵閃避｜STAR DUST</title>
 <style>
-:root{color-scheme:dark;--bg:#100f1b;--panel:#1d1a2d;--line:#ffffff18;--muted:#a9a2bf;--purple:#8b78f4;--cyan:#79e8ff}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#39305f 0,transparent 48%),var(--bg);color:#f5f2ff;font-family:system-ui,"Noto Sans TC",sans-serif}
-button,a{font:inherit}button{cursor:pointer}.page{width:min(900px,100%);margin:auto;padding:18px 16px 28px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.back{color:#c8bfff;text-decoration:none;font-size:13px;border:1px solid var(--line);padding:9px 12px;border-radius:11px;background:#211e32}.brand{font-size:13px;color:var(--muted);letter-spacing:1px}.brand b{display:block;color:#fff;font-size:18px;letter-spacing:0}
-.hero{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:8px 2px 14px}.hero h1{font-size:clamp(24px,5vw,34px);margin:4px 0}.hero p{margin:0;color:var(--muted);font-size:12px}.eyebrow{font-size:10px;color:#b8a9ff;letter-spacing:2px;font-weight:800}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:12px}.stat{padding:12px;border:1px solid var(--line);border-radius:14px;background:#1b1929}.stat span{display:block;color:var(--muted);font-size:10px}.stat strong{display:block;margin-top:4px;font-size:20px;font-variant-numeric:tabular-nums}
-.game-shell{position:relative;overflow:hidden;border:1px solid #7161a8;border-radius:20px;background:#0d1020;box-shadow:0 18px 50px #0006}
-canvas{display:block;width:100%;height:min(62vh,540px);min-height:330px;touch-action:none}
-.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:#0c0d1bd9;backdrop-filter:blur(7px);text-align:center}.overlay[hidden]{display:none}.modal{width:min(360px,100%);padding:23px 20px;border:1px solid #ffffff25;border-radius:18px;background:linear-gradient(145deg,#292441,#191727);box-shadow:0 16px 50px #0008}.modal .symbol{font-size:42px}.modal h2{font-size:22px;margin:6px 0}.modal p{font-size:12px;line-height:1.8;color:#bbb5ce;margin:8px 0 16px}
-.actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.btn{border:0;border-radius:12px;padding:11px 18px;background:linear-gradient(135deg,#9b87ff,#6755d8);color:white;font-size:13px;font-weight:800}.btn.secondary{background:#302b45;border:1px solid #51496e;color:#e8e2ff}
-.game-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 3px 0}.hint{color:var(--muted);font-size:11px;line-height:1.6}.pause{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#242137;color:#e9e4ff;font-size:12px}
-.touch-controls{display:none;justify-content:center;gap:18px;padding:12px 0 0}.touch-controls button{width:76px;height:48px;border:1px solid #796bb2;border-radius:13px;background:linear-gradient(145deg,#453a68,#28223e);color:#fff;font-size:21px;touch-action:none}
-.rules{margin-top:16px;padding:15px 17px;border:1px solid var(--line);border-radius:15px;background:#1b1929}.rules strong{font-size:13px}.rules p{margin:6px 0 0;color:var(--muted);font-size:11px;line-height:1.8}
-@media(max-width:600px){.page{padding:12px 11px 24px}.hero{align-items:start;flex-direction:column}.stats{grid-template-columns:repeat(2,1fr);gap:6px}.stat{padding:10px}.stat strong{font-size:18px}canvas{height:58vh;min-height:340px}.touch-controls{display:flex}.game-tools .hint{max-width:75%}}
+:root{color-scheme:dark;--cyan:#7cf4ff;--violet:#9b7cff;--pink:#ff648e}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#080b18;color:#f5f6ff;font-family:system-ui,"Noto Sans TC",sans-serif}
+body{min-height:100svh;background:radial-gradient(ellipse at 50% -15%,#282454 0,transparent 52%),#080b18}
+.app{width:min(100%,760px);margin:auto;padding:12px 12px 24px}
+header{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 10px}.logo{font-weight:950;letter-spacing:2px;font-size:13px}.logo span{color:var(--cyan)}.tag{font-size:10px;color:#a8abc6;letter-spacing:1px}
+.intro{display:flex;align-items:end;justify-content:space-between;margin:8px 3px 12px;gap:10px}.intro h1{font-size:clamp(24px,6vw,34px);margin:0;letter-spacing:1px}.intro p{font-size:11px;color:#a8abc6;margin:4px 0 0}
+.hud{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:9px}.cell{background:#15182a;border:1px solid #ffffff16;border-radius:12px;padding:8px 11px}.cell small{display:block;color:#9299b9;font-size:10px}.cell b{font-size:19px;font-variant-numeric:tabular-nums}
+.stage{position:relative;overflow:hidden;border:1px solid #55518a;border-radius:20px;background:#080d20;box-shadow:0 16px 45px #0009}canvas{width:100%;height:min(66svh,610px);min-height:400px;display:block;touch-action:none}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:#070a19c9;backdrop-filter:blur(6px);text-align:center}.overlay[hidden]{display:none}.panel{width:min(350px,100%);padding:23px 19px;border:1px solid #ffffff25;border-radius:19px;background:linear-gradient(145deg,#24264a,#121629);box-shadow:0 16px 55px #0009}.symbol{font-size:42px;color:var(--cyan);text-shadow:0 0 24px #7cf4ff99}.panel h2{font-size:22px;margin:6px 0}.panel p{font-size:12px;line-height:1.8;color:#b7bbd4;margin:8px 0 16px}.btn{border:0;border-radius:12px;padding:12px 22px;background:linear-gradient(120deg,#7cf4ff,#8272ff);color:#07101c;font-weight:900;font-size:14px}
+.controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:12px 3px 0}.move{height:54px;border:1px solid #5b5b8c;border-radius:14px;background:linear-gradient(145deg,#26294a,#171a30);color:#eafaff;font-size:23px;font-weight:900;touch-action:manipulation}.move:active{transform:scale(.97);background:#34385d}.centerhint{text-align:center;color:#8f96b6;font-size:10px;line-height:1.6}.pause{border:1px solid #ffffff22;border-radius:10px;padding:7px 10px;background:#1b1e34;color:#e8ebff;font-size:11px}
+.tip{text-align:center;color:#8f96b6;font-size:10px;margin:9px 0 0}
+@media(min-width:650px){.app{padding-top:20px}canvas{height:min(67vh,610px)}}
 </style>
 </head>
-<body>
-<div class="page">
- <header class="top"><div class="brand"><b>✦ STAR DUST DODGE</b>STANDALONE GAME</div><div class="eyebrow">獨立遊戲版</div></header>
- <section class="hero"><div><div class="eyebrow">DODGE · COLLECT · SURVIVE</div><h1>星塵閃避</h1><p>穿梭星塵之間，收集星星與護盾，挑戰不斷升高的難度。</p></div></section>
- <section class="stats"><div class="stat"><span>本局分數</span><strong id="score">0</strong></div><div class="stat"><span>最高紀錄</span><strong id="best">0</strong></div><div class="stat"><span>收集星星</span><strong id="stars">0</strong></div><div class="stat"><span>目前階段</span><strong id="stage">1</strong></div></section>
- <section class="game-shell">
-  <canvas id="game" aria-label="星塵閃避遊戲畫面"></canvas>
-  <div class="overlay" id="overlay"><div class="modal"><div class="symbol" id="modalSymbol">✦</div><h2 id="modalTitle">準備好出發了嗎？</h2><p id="modalText">左右移動光球，避開紫紅色星塵，收集藍色星星。存活越久，速度越快！</p><div class="actions"><button class="btn" id="startBtn">開始遊戲</button></div></div></div>
- </section>
- <div class="game-tools"><div class="hint">電腦：← → 或 A / D<br>手機：按住下方方向鍵，或直接在遊戲畫面拖曳</div><button class="pause" id="pauseBtn" disabled>Ⅱ 暫停</button></div>
- <div class="touch-controls"><button id="leftBtn" aria-label="向左">←</button><button id="rightBtn" aria-label="向右">→</button></div>
- <section class="rules"><strong>遊戲規則</strong><p>避開落下的星塵可持續累積分數；碰到藍色星星可額外加分。紫色護盾能擋下一次碰撞。每 20 秒進入新階段，隕石會逐漸增加。</p></section>
-</div>
+<body><main class="app">
+<header><div class="logo">✦ <span>STAR DUST</span> / DODGE</div><div class="tag">FIRST-PERSON RUN</div></header>
+<section class="intro"><div><h1>星塵閃避</h1><p>迎面而來的隕石群，反應慢一秒就出局。</p></div><button class="pause" id="pause" disabled>Ⅱ 暫停</button></section>
+<section class="hud"><div class="cell"><small>本局分數</small><b id="score">0</b></div><div class="cell"><small>最高紀錄</small><b id="best">0</b></div><div class="cell"><small>能量星</small><b id="stars">0</b></div></section>
+<section class="stage"><canvas id="view" aria-label="第一人稱星塵閃避遊戲畫面"></canvas>
+<div class="overlay" id="overlay"><div class="panel"><div class="symbol" id="symbol">✦</div><h2 id="title">準備進入星塵帶？</h2><p id="message">你正高速穿越隕石區。隕石會從遠方迎面逼近，左右切換軌道閃避，收集能量星。撐越久，速度越快。</p><button class="btn" id="start">開始衝刺</button></div></div>
+</section>
+<section class="controls"><button class="move" id="left">◀</button><div class="centerhint">切換三條軌道<br>← → / A D / 滑動畫面</div><button class="move" id="right">▶</button></section>
+<div class="tip">手機可左右滑動畫面或按方向鍵；電腦使用 A / D 或 ← / →</div>
+</main>
 <script>
 (()=>{
- const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
- const $=id=>document.getElementById(id);
- const scoreEl=$('score'),bestEl=$('best'),starsEl=$('stars'),overlay=$('overlay'),startBtn=$('startBtn'),pauseBtn=$('pauseBtn');
- let W=0,H=0,dpr=1,last=0,raf=0,elapsed=0,score=0,stars=0,best=Number(localStorage.getItem('stardust-dodge-best')||0);
- let running=false,paused=false,ended=false,player,obstacles=[],collectibles=[],particles=[],spawn=0,starSpawn=0,shieldSpawn=12,shieldCharges=0,stage=1,keys={left:false,right:false},pointerDown=false;
- bestEl.textContent=best;
- function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(!player)player={x:W/2,y:H-55,r:12};else{player.y=H-55;player.x=Math.max(18,Math.min(W-18,player.x))}draw(0)}
- window.addEventListener('resize',resize);
- function reset(){elapsed=0;score=0;stars=0;spawn=.3;starSpawn=2;shieldSpawn=12;shieldCharges=0;stage=1;obstacles=[];collectibles=[];particles=[];player={x:W/2,y:H-55,r:12};scoreEl.textContent='0';starsEl.textContent='0';$('stage').textContent='1'}
- function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
- function background(){ctx.fillStyle='#0c1020';ctx.fillRect(0,0,W,H);const g=ctx.createRadialGradient(W*.5,H*.25,5,W*.5,H*.25,H*.9);g.addColorStop(0,'#252448');g.addColorStop(1,'#0c1020');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  for(let i=0;i<42;i++){const x=(i*97.3)%W,y=((i*173.7+elapsed*12)%H);ctx.globalAlpha=.18+((i%4)*.1);ctx.fillStyle='#d9d5ff';ctx.fillRect(x,y,1.3,1.3)}ctx.globalAlpha=1}
- function draw(dt){background();
-  obstacles.forEach(o=>{ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.rot);ctx.shadowBlur=17;ctx.shadowColor='#ff668f';ctx.fillStyle=o.color;ctx.beginPath();ctx.moveTo(0,-o.r);ctx.lineTo(o.r*.78,-o.r*.15);ctx.lineTo(o.r*.55,o.r*.75);ctx.lineTo(-o.r*.65,o.r*.65);ctx.lineTo(-o.r*.85,-o.r*.2);ctx.closePath();ctx.fill();ctx.restore()});
-  collectibles.forEach(c=>{ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.spin);ctx.shadowBlur=20;ctx.shadowColor=c.type==='shield'?'#b99aff':'#65eaff';ctx.fillStyle=c.type==='shield'?'#c9aaff':'#9af4ff';if(c.type==='shield'){ctx.beginPath();ctx.moveTo(0,-c.r);ctx.lineTo(c.r*.82,-c.r*.45);ctx.lineTo(c.r*.65,c.r*.45);ctx.lineTo(0,c.r);ctx.lineTo(-c.r*.65,c.r*.45);ctx.lineTo(-c.r*.82,-c.r*.45);ctx.closePath();ctx.fill()}else{ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?c.r*.42:c.r;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill()}ctx.restore()});
-  particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;
-  if(player){ctx.save();ctx.translate(player.x,player.y);if(shieldCharges>0){ctx.strokeStyle='#c9aaff';ctx.lineWidth=2.5;ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(0,0,player.r+8+Math.sin(elapsed*7)*2,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}ctx.shadowBlur=24;ctx.shadowColor='#80eaff';const grad=ctx.createRadialGradient(-4,-5,1,0,0,player.r*1.5);grad.addColorStop(0,'#fff');grad.addColorStop(.35,'#9af5ff');grad.addColorStop(1,'#4a8bdc');ctx.fillStyle=grad;ctx.beginPath();ctx.arc(0,0,player.r,0,Math.PI*2);ctx.fill();ctx.restore()}
- }
- function burst(x,y,color){for(let i=0;i<12;i++){const a=Math.random()*Math.PI*2,s=30+Math.random()*90;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.65,r:1.5+Math.random()*2,color})}}
- function spawnObstacle(){const heavy=Math.random()<Math.min(.42,.12+stage*.035);const r=heavy?15+Math.random()*8:8+Math.random()*8;obstacles.push({x:r+Math.random()*(W-r*2),y:-r,r,vy:(heavy?105:145)+Math.random()*55+elapsed*1.65,rot:Math.random()*6,color:heavy?'#ff9b62':(Math.random()>.5?'#ff668f':'#c879ff')})}
- function spawnStar(){collectibles.push({type:'star',x:18+Math.random()*(W-36),y:-15,r:8,vy:115+elapsed*1.25,spin:0})}
- function spawnShield(){collectibles.push({type:'shield',x:22+Math.random()*(W-44),y:-18,r:11,vy:92,spin:0})}
- function hit(a,b,pad=0){return Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r+pad}
- function finish(){running=false;ended=true;pauseBtn.disabled=true;burst(player.x,player.y,'#8deaff');best=Math.max(best,score);localStorage.setItem('stardust-dodge-best',String(best));bestEl.textContent=best;showOverlay('✦','挑戰結束', '本局 '+score+' 分，收集 '+stars+' 顆星星。再試一次，突破自己的紀錄！','再玩一次');}
- function update(dt){elapsed+=dt;const nextStage=1+Math.floor(elapsed/20);if(nextStage!==stage){stage=nextStage;$('stage').textContent=stage;burst(W/2,55,'#c9aaff')}score=Math.floor(elapsed*10)+stars*50;scoreEl.textContent=score;
-  const speed=245;let dir=(keys.right?1:0)-(keys.left?1:0);if(dir)player.x+=dir*speed*dt;player.x=Math.max(player.r+2,Math.min(W-player.r-2,player.x));
-  spawn-=dt;if(spawn<=0){spawnObstacle();spawn=Math.max(.3,.94-elapsed*.009)+Math.random()*.32}
-  starSpawn-=dt;if(starSpawn<=0){spawnStar();starSpawn=3.4+Math.random()*2.5}
-  shieldSpawn-=dt;if(shieldSpawn<=0){if(Math.random()<.8)spawnShield();shieldSpawn=18+Math.random()*8}
-  obstacles.forEach(o=>{o.y+=o.vy*dt;o.rot+=dt*1.5});collectibles.forEach(c=>{c.y+=c.vy*dt;c.spin+=dt*2.4});
-  obstacles=obstacles.filter(o=>o.y<H+30);collectibles=collectibles.filter(c=>c.y<H+30);
-  for(const o of obstacles){if(hit(player,o,2)){if(shieldCharges>0){shieldCharges=0;burst(o.x,o.y,'#c9aaff');o.y=H+100}else{finish();return}}}
-  collectibles=collectibles.filter(c=>{if(hit(player,c,5)){if(c.type==='shield'){shieldCharges=1;burst(c.x,c.y,'#c9aaff')}else{stars++;starsEl.textContent=stars;burst(c.x,c.y,'#8deaff')}return false}return true});
-  particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;p.vx*=.98;p.vy*=.98});particles=particles.filter(p=>p.life>0);
- }
- function loop(t){if(!running||paused)return;const dt=Math.min((t-last)/1000,.04);last=t;update(dt);draw(dt);if(running)raf=requestAnimationFrame(loop)}
- function showOverlay(symbol,title,msg,button){$('modalSymbol').textContent=symbol;$('modalTitle').textContent=title;$('modalText').textContent=msg;startBtn.textContent=button;overlay.hidden=false}
- function start(){cancelAnimationFrame(raf);reset();overlay.hidden=true;running=true;paused=false;ended=false;pauseBtn.disabled=false;pauseBtn.textContent='Ⅱ 暫停';last=performance.now();raf=requestAnimationFrame(loop)}
- function pause(){if(!running&&!paused)return;if(!paused){paused=true;cancelAnimationFrame(raf);pauseBtn.textContent='▶ 繼續';showOverlay('Ⅱ','暫停中','休息一下，準備好再繼續。','繼續遊戲')}else{paused=false;overlay.hidden=true;pauseBtn.textContent='Ⅱ 暫停';last=performance.now();raf=requestAnimationFrame(loop)}}
- startBtn.addEventListener('click',()=>{if(paused){pause();return}start()});pauseBtn.addEventListener('click',pause);
- function setKey(key,on){if(key==='ArrowLeft'||key.toLowerCase()==='a')keys.left=on;if(key==='ArrowRight'||key.toLowerCase()==='d')keys.right=on}
- window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key===' '&&running){pause();return}setKey(e.key,true)});
- window.addEventListener('keyup',e=>setKey(e.key,false));window.addEventListener('blur',()=>{keys.left=keys.right=false;if(running&&!paused)pause()});
- function bindHold(id,key){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>keys[key]=false))}
- bindHold('leftBtn','left');bindHold('rightBtn','right');
- canvas.addEventListener('pointerdown',e=>{pointerDown=true;canvas.setPointerCapture(e.pointerId);movePointer(e)});
- canvas.addEventListener('pointermove',e=>{if(pointerDown&&running&&!paused)movePointer(e)});
- ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>canvas.addEventListener(ev,()=>pointerDown=false));
- function movePointer(e){const r=canvas.getBoundingClientRect();if(player)player.x=Math.max(player.r,Math.min(W-player.r,e.clientX-r.left))}
- resize();draw(0);
+const canvas=document.getElementById('view'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
+let w=0,h=0,dpr=1,last=0,raf=0,active=false,paused=false,elapsed=0,score=0,stars=0,best=+(localStorage.getItem('stardust-firstperson-best')||0),lane=1,objects=[],sparks=[],spawn=0,shake=0,flash=0;
+$('best').textContent=best;
+function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);w=r.width;h=r.height;canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+window.addEventListener('resize',resize);
+const horizon=()=>h*.24, bottom=()=>h*1.03;
+function roadX(l,z){const t=Math.pow(z,1.35),half=(w*.13)+(w*.42)*t;return w/2+(l-1)*half*.64}
+function roadY(z){return horizon()+(bottom()-horizon())*z}
+function background(){
+ const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#101634');g.addColorStop(.45,'#11152d');g.addColorStop(1,'#050816');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+ const hx=w/2,hy=horizon();
+ for(let i=0;i<65;i++){let x=(i*131.7%w),y=(i*79.3%Math.max(1,hy));ctx.globalAlpha=.25+(i%4)*.12;ctx.fillStyle=i%5===0?'#a9a0ff':'#d8faff';ctx.fillRect(x,y,1.4,1.4)}ctx.globalAlpha=1;
+ const glow=ctx.createRadialGradient(hx,hy,2,hx,hy,w*.45);glow.addColorStop(0,'#6e5dba66');glow.addColorStop(1,'#1a174000');ctx.fillStyle=glow;ctx.fillRect(0,0,w,hy+40);
+ ctx.beginPath();ctx.moveTo(w*.37,hy);ctx.lineTo(w*.63,hy);ctx.lineTo(w*1.12,h*1.1);ctx.lineTo(-w*.12,h*1.1);ctx.closePath();ctx.fillStyle='#10152b';ctx.fill();
+ ctx.strokeStyle='#6d77ba';ctx.lineWidth=2;ctx.globalAlpha=.6;ctx.beginPath();ctx.moveTo(w*.37,hy);ctx.lineTo(-w*.12,h*1.1);ctx.moveTo(w*.63,hy);ctx.lineTo(w*1.12,h*1.1);ctx.stroke();ctx.globalAlpha=1;
+ for(let j=0;j<2;j++){let xTop=w*(.5+(j===0?-.13:.13)),xBot=w*(.5+(j===0?-.56:.56));ctx.strokeStyle='#7c82c9';ctx.globalAlpha=.35;ctx.lineWidth=1.5;ctx.setLineDash([8,12]);ctx.beginPath();ctx.moveTo(xTop,hy);ctx.lineTo(xBot,h*1.08);ctx.stroke();ctx.setLineDash([])}ctx.globalAlpha=1;
+ for(let i=0;i<14;i++){const z=((i/14+(elapsed*.65)%1)%1),y=roadY(z),half=w*(.13+.42*Math.pow(z,1.35));ctx.strokeStyle='#8e9bff';ctx.globalAlpha=.04+z*.16;ctx.lineWidth=1+z*2;ctx.beginPath();ctx.moveTo(w/2-half,y);ctx.lineTo(w/2+half,y);ctx.stroke()}ctx.globalAlpha=1;
+}
+function drawRock(o){const z=o.z,x=roadX(o.lane,z),y=roadY(z),size=8+z*48;ctx.save();ctx.translate(x,y);ctx.rotate(o.spin);ctx.shadowBlur=20*z+5;ctx.shadowColor=o.kind==='rock'?'#ff597f':'#a18aff';ctx.fillStyle=o.kind==='rock'?'#ff6686':'#9d83ff';ctx.beginPath();ctx.moveTo(-size*.75,-size*.55);ctx.lineTo(-size*.12,-size);ctx.lineTo(size*.68,-size*.72);ctx.lineTo(size,-size*.02);ctx.lineTo(size*.5,size*.72);ctx.lineTo(-size*.42,size*.85);ctx.lineTo(-size,size*.12);ctx.closePath();ctx.fill();ctx.strokeStyle='#ffd0e0';ctx.globalAlpha=.55;ctx.lineWidth=1+z;ctx.stroke();ctx.restore()}
+function drawStar(o){const z=o.z,x=roadX(o.lane,z),y=roadY(z),r=5+z*18;ctx.save();ctx.translate(x,y);ctx.rotate(elapsed*2);ctx.shadowBlur=24;ctx.shadowColor='#7cf4ff';ctx.fillStyle='#9df7ff';ctx.beginPath();for(let i=0;i<10;i++){let a=i*Math.PI/5-Math.PI/2,rr=i%2?r*.4:r;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}ctx.closePath();ctx.fill();ctx.restore()}
+function drawPlayer(){const x=roadX(lane,1),y=h*.86;ctx.save();ctx.translate(x,y);ctx.shadowBlur=28;ctx.shadowColor='#6feeff';ctx.fillStyle='#b8faff';ctx.beginPath();ctx.moveTo(0,-27);ctx.lineTo(20,20);ctx.lineTo(0,13);ctx.lineTo(-20,20);ctx.closePath();ctx.fill();ctx.fillStyle='#6f78ff';ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(7,9);ctx.lineTo(0,5);ctx.lineTo(-7,9);ctx.closePath();ctx.fill();ctx.restore()}
+function draw(){ctx.save();if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);background();objects.slice().sort((a,b)=>a.z-b.z).forEach(o=>o.type==='star'?drawStar(o):drawRock(o));sparks.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;drawPlayer();if(flash>0){ctx.fillStyle='#ff3c6a';ctx.globalAlpha=flash*.28;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1}ctx.restore()}
+function burst(x,y,color){for(let i=0;i<18;i++){let a=Math.random()*Math.PI*2,s=30+Math.random()*150;sparks.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.5+Math.random()*.4,r:1+Math.random()*3,color})}}
+function spawnObject(){let l=Math.floor(Math.random()*3),type=Math.random()<.2?'star':'rock';if(type==='rock'&&Math.random()<.16)type='meteor';objects.push({lane:l,z:0,type,kind:type,spin:Math.random()*5})}
+function reset(){elapsed=0;score=0;stars=0;lane=1;objects=[];sparks=[];spawn=.7;shake=0;flash=0;$('score').textContent=0;$('stars').textContent=0}
+function overlay(sym,title,msg,btn){$('symbol').textContent=sym;$('title').textContent=title;$('message').textContent=msg;$('start').textContent=btn;$('overlay').hidden=false}
+function end(){active=false;$('pause').disabled=true;best=Math.max(best,score);localStorage.setItem('stardust-firstperson-best',best);$('best').textContent=best;overlay('✦','衝刺結束', '本局 '+score+' 分，收集 '+stars+' 顆能量星。最高紀錄 '+best+' 分。','再衝一次')}
+function update(dt){elapsed+=dt;score=Math.floor(elapsed*12)+stars*60;$('score').textContent=score;spawn-=dt;if(spawn<=0){spawnObject();spawn=Math.max(.28,.92-elapsed*.012)+Math.random()*.22}
+ const speed=.24+Math.min(.62,elapsed*.008);objects.forEach(o=>o.z+=dt*speed*(o.type==='star'?.8:1));objects=objects.filter(o=>o.z<1.13);
+ for(const o of objects){if(o.z>.91&&o.z<1.06&&o.lane===lane){if(o.type==='star'){stars++;$('stars').textContent=stars;burst(roadX(lane,1),h*.82,'#8cf7ff');o.z=2}else{flash=.9;shake=10;burst(roadX(lane,1),h*.82,'#ff648e');end();return}}}
+ sparks.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;p.vx*=.97;p.vy*=.97});sparks=sparks.filter(p=>p.life>0);shake=Math.max(0,shake-dt*35);flash=Math.max(0,flash-dt*2.8)}
+function loop(t){if(!active||paused)return;let dt=Math.min((t-last)/1000,.04);last=t;update(dt);draw();if(active)raf=requestAnimationFrame(loop)}
+function start(){cancelAnimationFrame(raf);reset();active=true;paused=false;$('overlay').hidden=true;$('pause').disabled=false;$('pause').textContent='Ⅱ 暫停';last=performance.now();raf=requestAnimationFrame(loop)}
+function togglePause(){if(!active&&!paused)return;if(!paused){paused=true;cancelAnimationFrame(raf);$('pause').textContent='▶ 繼續';overlay('Ⅱ','暫停中','準備好就繼續衝刺。','繼續遊戲')}else{paused=false;$('overlay').hidden=true;$('pause').textContent='Ⅱ 暫停';last=performance.now();raf=requestAnimationFrame(loop)}}
+function move(d){if(!active||paused)return;lane=Math.max(0,Math.min(2,lane+d))}
+$('left').addEventListener('pointerdown',e=>{e.preventDefault();move(-1)});$('right').addEventListener('pointerdown',e=>{e.preventDefault();move(1)});
+$('start').addEventListener('click',()=>paused?togglePause():start());$('pause').addEventListener('click',togglePause);
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')move(-1);if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')move(1);if(e.key===' '&&active)togglePause()});
+let sx=0,sy=0;canvas.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});canvas.addEventListener('pointerup',e=>{let dx=e.clientX-sx;if(Math.abs(dx)>24)move(dx<0?-1:1)});
+resize();draw();
 })();
-</script>
-</body>
-</html>
+</script></body></html>
