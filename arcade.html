@@ -19,13 +19,13 @@ canvas{display:block;width:100%;height:min(62vh,540px);min-height:330px;touch-ac
 .game-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 3px 0}.hint{color:var(--muted);font-size:11px;line-height:1.6}.pause{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#242137;color:#e9e4ff;font-size:12px}
 .touch-controls{display:none;justify-content:center;gap:18px;padding:12px 0 0}.touch-controls button{width:76px;height:48px;border:1px solid #796bb2;border-radius:13px;background:linear-gradient(145deg,#453a68,#28223e);color:#fff;font-size:21px;touch-action:none}
 .rules{margin-top:16px;padding:15px 17px;border:1px solid var(--line);border-radius:15px;background:#1b1929}.rules strong{font-size:13px}.rules p{margin:6px 0 0;color:var(--muted);font-size:11px;line-height:1.8}
-@media(max-width:600px){.page{padding:12px 11px 24px}.hero{align-items:start;flex-direction:column}.stats{gap:6px}.stat{padding:10px}.stat strong{font-size:18px}canvas{height:58vh;min-height:340px}.touch-controls{display:flex}.game-tools .hint{max-width:75%}}
+@media(max-width:600px){.page{padding:12px 11px 24px}.hero{align-items:start;flex-direction:column}.stats{grid-template-columns:repeat(2,1fr);gap:6px}.stat{padding:10px}.stat strong{font-size:18px}canvas{height:58vh;min-height:340px}.touch-controls{display:flex}.game-tools .hint{max-width:75%}}
 </style>
 </head>
 <body>
 <div class="page">
  <header class="top"><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="back" href="./games.html">← 小遊戲列表</a><a class="back" href="./orbit.html">◉ 星環守門員</a></div><div class="brand"><b>✦ ARCADE</b>COMMUNITY MINI GAMES</div></header>
- <section class="hero"><div><div class="eyebrow">MINI GAME 01</div><h1>星塵閃避</h1><p>穿梭星塵之間，撐得越久，分數越高。</p></div></section>
+ <section class="hero"><div><div class="eyebrow">MINI GAME 01</div><h1>星塵閃避</h1><p>穿梭星塵之間，收集星星與護盾，挑戰不斷升高的難度。</p></div></section>
  <section class="stats"><div class="stat"><span>本局分數</span><strong id="score">0</strong></div><div class="stat"><span>最高紀錄</span><strong id="best">0</strong></div><div class="stat"><span>收集星星</span><strong id="stars">0</strong></div><div class="stat"><span>目前階段</span><strong id="stage">1</strong></div></section>
  <section class="game-shell">
   <canvas id="game" aria-label="星塵閃避遊戲畫面"></canvas>
@@ -33,7 +33,7 @@ canvas{display:block;width:100%;height:min(62vh,540px);min-height:330px;touch-ac
  </section>
  <div class="game-tools"><div class="hint">電腦：← → 或 A / D<br>手機：按住下方方向鍵，或直接在遊戲畫面拖曳</div><button class="pause" id="pauseBtn" disabled>Ⅱ 暫停</button></div>
  <div class="touch-controls"><button id="leftBtn" aria-label="向左">←</button><button id="rightBtn" aria-label="向右">→</button></div>
- <section class="rules"><strong>遊戲規則</strong><p>避開落下的星塵可持續累積分數；碰到藍色星星可額外加分。每次遊戲結束都會更新本機最高紀錄。</p></section>
+ <section class="rules"><strong>遊戲規則</strong><p>避開落下的星塵可持續累積分數；碰到藍色星星可額外加分。紫色護盾能擋下一次碰撞。每 20 秒進入新階段，隕石會逐漸增加。</p></section>
 </div>
 <script>
 (()=>{
