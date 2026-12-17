@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#100f1b"><title>星環守門員｜社群小遊戲</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#34305d,transparent 55%),#100f1b;color:#f5f2ff;font-family:system-ui,"Noto Sans TC",sans-serif}.page{width:min(850px,100%);margin:auto;padding:16px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.link{color:#d4caff;text-decoration:none;border:1px solid #ffffff25;background:#242039;padding:9px 12px;border-radius:11px;font-size:12px}.title h1{font-size:28px;margin:5px 0}.title p{color:#aaa4c1;font-size:12px;margin:0 0 14px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.stat{background:#211e32;border:1px solid #ffffff18;border-radius:13px;padding:10px}.stat span{display:block;color:#aaa4c1;font-size:10px}.stat b{font-size:20px}.shell{position:relative;border:1px solid #7565ae;border-radius:18px;overflow:hidden;background:#0c1020;box-shadow:0 18px 45px #0007}canvas{width:100%;height:min(64vh,550px);min-height:340px;display:block;touch-action:none}.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#0b0d1bdc;text-align:center}.overlay[hidden]{display:none}.modal{max-width:340px;background:#25213a;border:1px solid #ffffff2b;border-radius:18px;padding:22px}.modal h2{margin:5px}.modal p{font-size:12px;line-height:1.8;color:#c0bad0}.btn{border:0;border-radius:12px;padding:11px 20px;background:linear-gradient(135deg,#a18bff,#6956d8);color:white;font-weight:800}.foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 2px;color:#aaa4c1;font-size:11px}.tip{background:#211e32;border:1px solid #ffffff18;border-radius:13px;padding:12px;color:#aaa4c1;font-size:11px;line-height:1.8}@media(max-width:600px){.page{padding:11px}.title h1{font-size:24px}canvas{height:59vh;min-height:350px}.foot{align-items:flex-start}}
+</style></head><body><main class="page">
+<header class="top"><a class="link" href="./arcade.html">← 星塵閃避</a><a class="link" href="./index.html">遊戲中心</a></header>
+<section class="title"><div style="font-size:10px;letter-spacing:2px;color:#b9a9ff;font-weight:800">MINI GAME 02</div><h1>星環守門員</h1><p>移動光能擋板，讓能量球持續留在場上，連續反彈累積分數。</p></section>
+<section class="stats"><div class="stat"><span>本局分數</span><b id="score">0</b></div><div class="stat"><span>最高紀錄</span><b id="best">0</b></div><div class="stat"><span>剩餘機會</span><b id="lives">3</b></div></section>
+<section class="shell"><canvas id="game"></canvas><div class="overlay" id="overlay"><div class="modal"><div style="font-size:38px">◉</div><h2 id="heading">準備接住能量球</h2><p id="message">左右移動擋板，接住反彈的能量球。每次成功反彈都會增加分數，球速會逐漸提升。</p><button class="btn" id="start">開始挑戰</button></div></div></section>
+<div class="foot"><span>電腦：滑鼠移動／← →<br>手機：在畫面上左右拖曳</span><button class="link" id="pause" disabled>Ⅱ 暫停</button></div>
+<div class="tip">玩法：球碰到擋板就能反彈；漏接會失去一次機會。撐過每個階段，球速會慢慢增加。最高紀錄保存在目前裝置。</div>
+</main><script>
+(()=>{
+const c=document.getElementById('game'),x=c.getContext('2d'),$=id=>document.getElementById(id);
+let w=0,h=0,dpr=1,raf=0,last=0,active=false,paused=false,score=0,lives=3,best=Number(localStorage.getItem('orbit-keeper-best')||0),ball,paddle,trail=[];
+$('best').textContent=best;
+function size(){const r=c.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);w=r.width;h=r.height;c.width=w*dpr;c.height=h*dpr;x.setTransform(dpr,0,0,dpr,0,0);if(!ball)resetObjects();draw()}
+function resetObjects(){ball={x:w/2,y:h*.43,vx:145,vy:205,r:8};paddle={x:w/2,y:h-34,width:94,height:12};trail=[]}
+function reset(){score=0;lives=3;$('score').textContent=score;$('lives').textContent=lives;resetObjects()}
+function draw(){x.clearRect(0,0,w,h);const g=x.createRadialGradient(w/2,h*.35,4,w/2,h*.35,h);g.addColorStop(0,'#25264b');g.addColorStop(1,'#0b1020');x.fillStyle=g;x.fillRect(0,0,w,h);
+for(let i=0;i<36;i++){x.fillStyle='#d8d3ff33';x.fillRect((i*83)%w,(i*137)%h,1.5,1.5)}
+x.strokeStyle='#ffffff12';x.lineWidth=1;for(let yy=45;yy<h;yy+=55){x.beginPath();x.moveTo(0,yy);x.lineTo(w,yy);x.stroke()}
+trail.forEach((p,i)=>{x.globalAlpha=(i/trail.length)*.28;x.fillStyle='#7beaff';x.beginPath();x.arc(p.x,p.y,ball.r*(i/trail.length),0,Math.PI*2);x.fill()});x.globalAlpha=1;
+x.shadowBlur=20;x.shadowColor='#8b78ff';x.fillStyle='#a18bff';x.beginPath();x.roundRect(paddle.x-paddle.width/2,paddle.y,paddle.width,paddle.height,7);x.fill();
+x.shadowBlur=22;x.shadowColor='#7beaff';const grad=x.createRadialGradient(ball.x-3,ball.y-4,1,ball.x,ball.y,ball.r*1.5);grad.addColorStop(0,'#fff');grad.addColorStop(.4,'#9df5ff');grad.addColorStop(1,'#3c91da');x.fillStyle=grad;x.beginPath();x.arc(ball.x,ball.y,ball.r,0,Math.PI*2);x.fill();x.shadowBlur=0}
+function overlay(title,msg,label){$('heading').textContent=title;$('message').textContent=msg;$('start').textContent=label;$('overlay').hidden=false}
+function end(){active=false;$('pause').disabled=true;best=Math.max(best,score);localStorage.setItem('orbit-keeper-best',best);$('best').textContent=best;overlay('挑戰結束','本局 '+score+' 分。再試一次，看看能不能守住更久！','再玩一次')}
+function loseLife(){lives--;$('lives').textContent=lives;if(lives<=0){end();return}ball={x:w/2,y:h*.43,vx:(Math.random()-.5)*180,vy:210,r:8}}
+function tick(t){if(!active||paused)return;const dt=Math.min((t-last)/1000,.035);last=t;
+ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;trail.push({x:ball.x,y:ball.y});if(trail.length>12)trail.shift();
+if(ball.x<ball.r||ball.x>w-ball.r){ball.x=Math.max(ball.r,Math.min(w-ball.r,ball.x));ball.vx*=-1}
+if(ball.y<ball.r){ball.y=ball.r;ball.vy=Math.abs(ball.vy)}
+if(ball.vy>0&&ball.y+ball.r>=paddle.y&&ball.y-ball.r<=paddle.y+paddle.height&&Math.abs(ball.x-paddle.x)<=paddle.width/2+ball.r){const offset=(ball.x-paddle.x)/(paddle.width/2);ball.y=paddle.y-ball.r;ball.vx=offset*260;ball.vy=-Math.max(190,Math.abs(ball.vy)*1.025);score+=10;$('score').textContent=score}
+if(ball.y>h+ball.r){loseLife();if(!active)return}
+draw();raf=requestAnimationFrame(tick)}
+function start(){cancelAnimationFrame(raf);reset();active=true;paused=false;$('overlay').hidden=true;$('pause').disabled=false;$('pause').textContent='Ⅱ 暫停';last=performance.now();raf=requestAnimationFrame(tick)}
+function togglePause(){if(!active&&!paused)return;if(!paused){paused=true;$('pause').textContent='▶ 繼續';overlay('暫停中','準備好後繼續挑戰。','繼續遊戲')}else{paused=false;$('overlay').hidden=true;$('pause').textContent='Ⅱ 暫停';last=performance.now();raf=requestAnimationFrame(tick)}}
+$('start').addEventListener('click',()=>{if(paused)togglePause();else start()});$('pause').addEventListener('click',togglePause);
+function move(clientX){const r=c.getBoundingClientRect();paddle.x=Math.max(paddle.width/2,Math.min(w-paddle.width/2,clientX-r.left))}
+c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);move(e.clientX)});c.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')move(e.clientX)});
+window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')paddle.x=Math.max(paddle.width/2,paddle.x-24);if(e.key==='ArrowRight')paddle.x=Math.min(w-paddle.width/2,paddle.x+24);if(['ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault()});
+window.addEventListener('resize',size);size();
+})();
+</script></body></html>
