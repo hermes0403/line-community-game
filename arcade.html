@@ -11,7 +11,7 @@
 button,a{font:inherit}button{cursor:pointer}.page{width:min(900px,100%);margin:auto;padding:18px 16px 28px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.back{color:#c8bfff;text-decoration:none;font-size:13px;border:1px solid var(--line);padding:9px 12px;border-radius:11px;background:#211e32}.brand{font-size:13px;color:var(--muted);letter-spacing:1px}.brand b{display:block;color:#fff;font-size:18px;letter-spacing:0}
 .hero{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:8px 2px 14px}.hero h1{font-size:clamp(24px,5vw,34px);margin:4px 0}.hero p{margin:0;color:var(--muted);font-size:12px}.eyebrow{font-size:10px;color:#b8a9ff;letter-spacing:2px;font-weight:800}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}.stat{padding:12px;border:1px solid var(--line);border-radius:14px;background:#1b1929}.stat span{display:block;color:var(--muted);font-size:10px}.stat strong{display:block;margin-top:4px;font-size:20px;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:12px}.stat{padding:12px;border:1px solid var(--line);border-radius:14px;background:#1b1929}.stat span{display:block;color:var(--muted);font-size:10px}.stat strong{display:block;margin-top:4px;font-size:20px;font-variant-numeric:tabular-nums}
 .game-shell{position:relative;overflow:hidden;border:1px solid #7161a8;border-radius:20px;background:#0d1020;box-shadow:0 18px 50px #0006}
 canvas{display:block;width:100%;height:min(62vh,540px);min-height:330px;touch-action:none}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:#0c0d1bd9;backdrop-filter:blur(7px);text-align:center}.overlay[hidden]{display:none}.modal{width:min(360px,100%);padding:23px 20px;border:1px solid #ffffff25;border-radius:18px;background:linear-gradient(145deg,#292441,#191727);box-shadow:0 16px 50px #0008}.modal .symbol{font-size:42px}.modal h2{font-size:22px;margin:6px 0}.modal p{font-size:12px;line-height:1.8;color:#bbb5ce;margin:8px 0 16px}
@@ -26,7 +26,7 @@ canvas{display:block;width:100%;height:min(62vh,540px);min-height:330px;touch-ac
 <div class="page">
  <header class="top"><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="back" href="./games.html">← 小遊戲列表</a><a class="back" href="./orbit.html">◉ 星環守門員</a></div><div class="brand"><b>✦ ARCADE</b>COMMUNITY MINI GAMES</div></header>
  <section class="hero"><div><div class="eyebrow">MINI GAME 01</div><h1>星塵閃避</h1><p>穿梭星塵之間，撐得越久，分數越高。</p></div></section>
- <section class="stats"><div class="stat"><span>本局分數</span><strong id="score">0</strong></div><div class="stat"><span>最高紀錄</span><strong id="best">0</strong></div><div class="stat"><span>收集星星</span><strong id="stars">0</strong></div></section>
+ <section class="stats"><div class="stat"><span>本局分數</span><strong id="score">0</strong></div><div class="stat"><span>最高紀錄</span><strong id="best">0</strong></div><div class="stat"><span>收集星星</span><strong id="stars">0</strong></div><div class="stat"><span>目前階段</span><strong id="stage">1</strong></div></section>
  <section class="game-shell">
   <canvas id="game" aria-label="星塵閃避遊戲畫面"></canvas>
   <div class="overlay" id="overlay"><div class="modal"><div class="symbol" id="modalSymbol">✦</div><h2 id="modalTitle">準備好出發了嗎？</h2><p id="modalText">左右移動光球，避開紫紅色星塵，收集藍色星星。存活越久，速度越快！</p><div class="actions"><button class="btn" id="startBtn">開始遊戲</button></div></div></div>
@@ -41,33 +41,35 @@ canvas{display:block;width:100%;height:min(62vh,540px);min-height:330px;touch-ac
  const $=id=>document.getElementById(id);
  const scoreEl=$('score'),bestEl=$('best'),starsEl=$('stars'),overlay=$('overlay'),startBtn=$('startBtn'),pauseBtn=$('pauseBtn');
  let W=0,H=0,dpr=1,last=0,raf=0,elapsed=0,score=0,stars=0,best=Number(localStorage.getItem('stardust-dodge-best')||0);
- let running=false,paused=false,ended=false,player,obstacles=[],collectibles=[],particles=[],spawn=0,starSpawn=0,keys={left:false,right:false},pointerDown=false;
+ let running=false,paused=false,ended=false,player,obstacles=[],collectibles=[],particles=[],spawn=0,starSpawn=0,shieldSpawn=12,shieldCharges=0,stage=1,keys={left:false,right:false},pointerDown=false;
  bestEl.textContent=best;
  function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(!player)player={x:W/2,y:H-55,r:12};else{player.y=H-55;player.x=Math.max(18,Math.min(W-18,player.x))}draw(0)}
  window.addEventListener('resize',resize);
- function reset(){elapsed=0;score=0;stars=0;spawn=.3;starSpawn=2;obstacles=[];collectibles=[];particles=[];player={x:W/2,y:H-55,r:12};scoreEl.textContent='0';starsEl.textContent='0'}
+ function reset(){elapsed=0;score=0;stars=0;spawn=.3;starSpawn=2;shieldSpawn=12;shieldCharges=0;stage=1;obstacles=[];collectibles=[];particles=[];player={x:W/2,y:H-55,r:12};scoreEl.textContent='0';starsEl.textContent='0';$('stage').textContent='1'}
  function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
  function background(){ctx.fillStyle='#0c1020';ctx.fillRect(0,0,W,H);const g=ctx.createRadialGradient(W*.5,H*.25,5,W*.5,H*.25,H*.9);g.addColorStop(0,'#252448');g.addColorStop(1,'#0c1020');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   for(let i=0;i<42;i++){const x=(i*97.3)%W,y=((i*173.7+elapsed*12)%H);ctx.globalAlpha=.18+((i%4)*.1);ctx.fillStyle='#d9d5ff';ctx.fillRect(x,y,1.3,1.3)}ctx.globalAlpha=1}
  function draw(dt){background();
   obstacles.forEach(o=>{ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.rot);ctx.shadowBlur=17;ctx.shadowColor='#ff668f';ctx.fillStyle=o.color;ctx.beginPath();ctx.moveTo(0,-o.r);ctx.lineTo(o.r*.78,-o.r*.15);ctx.lineTo(o.r*.55,o.r*.75);ctx.lineTo(-o.r*.65,o.r*.65);ctx.lineTo(-o.r*.85,-o.r*.2);ctx.closePath();ctx.fill();ctx.restore()});
-  collectibles.forEach(c=>{ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.spin);ctx.shadowBlur=20;ctx.shadowColor='#65eaff';ctx.fillStyle='#9af4ff';ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?c.r*.42:c.r;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.restore()});
+  collectibles.forEach(c=>{ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.spin);ctx.shadowBlur=20;ctx.shadowColor=c.type==='shield'?'#b99aff':'#65eaff';ctx.fillStyle=c.type==='shield'?'#c9aaff':'#9af4ff';if(c.type==='shield'){ctx.beginPath();ctx.moveTo(0,-c.r);ctx.lineTo(c.r*.82,-c.r*.45);ctx.lineTo(c.r*.65,c.r*.45);ctx.lineTo(0,c.r);ctx.lineTo(-c.r*.65,c.r*.45);ctx.lineTo(-c.r*.82,-c.r*.45);ctx.closePath();ctx.fill()}else{ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?c.r*.42:c.r;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill()}ctx.restore()});
   particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;
-  if(player){ctx.save();ctx.translate(player.x,player.y);ctx.shadowBlur=24;ctx.shadowColor='#80eaff';const grad=ctx.createRadialGradient(-4,-5,1,0,0,player.r*1.5);grad.addColorStop(0,'#fff');grad.addColorStop(.35,'#9af5ff');grad.addColorStop(1,'#4a8bdc');ctx.fillStyle=grad;ctx.beginPath();ctx.arc(0,0,player.r,0,Math.PI*2);ctx.fill();ctx.restore()}
+  if(player){ctx.save();ctx.translate(player.x,player.y);if(shieldCharges>0){ctx.strokeStyle='#c9aaff';ctx.lineWidth=2.5;ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(0,0,player.r+8+Math.sin(elapsed*7)*2,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}ctx.shadowBlur=24;ctx.shadowColor='#80eaff';const grad=ctx.createRadialGradient(-4,-5,1,0,0,player.r*1.5);grad.addColorStop(0,'#fff');grad.addColorStop(.35,'#9af5ff');grad.addColorStop(1,'#4a8bdc');ctx.fillStyle=grad;ctx.beginPath();ctx.arc(0,0,player.r,0,Math.PI*2);ctx.fill();ctx.restore()}
  }
  function burst(x,y,color){for(let i=0;i<12;i++){const a=Math.random()*Math.PI*2,s=30+Math.random()*90;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.65,r:1.5+Math.random()*2,color})}}
- function spawnObstacle(){const r=9+Math.random()*12;obstacles.push({x:r+Math.random()*(W-r*2),y:-r,r,vy:130+Math.random()*65+elapsed*2.2,rot:Math.random()*6,color:Math.random()>.5?'#ff668f':'#c879ff'})}
- function spawnStar(){collectibles.push({x:18+Math.random()*(W-36),y:-15,r:8,vy:115+elapsed*1.5,spin:0})}
+ function spawnObstacle(){const heavy=Math.random()<Math.min(.42,.12+stage*.035);const r=heavy?15+Math.random()*8:8+Math.random()*8;obstacles.push({x:r+Math.random()*(W-r*2),y:-r,r,vy:(heavy?105:145)+Math.random()*55+elapsed*1.65,rot:Math.random()*6,color:heavy?'#ff9b62':(Math.random()>.5?'#ff668f':'#c879ff')})}
+ function spawnStar(){collectibles.push({type:'star',x:18+Math.random()*(W-36),y:-15,r:8,vy:115+elapsed*1.25,spin:0})}
+ function spawnShield(){collectibles.push({type:'shield',x:22+Math.random()*(W-44),y:-18,r:11,vy:92,spin:0})}
  function hit(a,b,pad=0){return Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r+pad}
  function finish(){running=false;ended=true;pauseBtn.disabled=true;burst(player.x,player.y,'#8deaff');best=Math.max(best,score);localStorage.setItem('stardust-dodge-best',String(best));bestEl.textContent=best;showOverlay('✦','挑戰結束', '本局 '+score+' 分，收集 '+stars+' 顆星星。再試一次，突破自己的紀錄！','再玩一次');}
- function update(dt){elapsed+=dt;score=Math.floor(elapsed*10)+stars*50;scoreEl.textContent=score;
+ function update(dt){elapsed+=dt;const nextStage=1+Math.floor(elapsed/20);if(nextStage!==stage){stage=nextStage;$('stage').textContent=stage;burst(W/2,55,'#c9aaff')}score=Math.floor(elapsed*10)+stars*50;scoreEl.textContent=score;
   const speed=245;let dir=(keys.right?1:0)-(keys.left?1:0);if(dir)player.x+=dir*speed*dt;player.x=Math.max(player.r+2,Math.min(W-player.r-2,player.x));
-  spawn-=dt;if(spawn<=0){spawnObstacle();spawn=Math.max(.25,.82-elapsed*.006)+Math.random()*.28}
+  spawn-=dt;if(spawn<=0){spawnObstacle();spawn=Math.max(.3,.94-elapsed*.009)+Math.random()*.32}
   starSpawn-=dt;if(starSpawn<=0){spawnStar();starSpawn=3.4+Math.random()*2.5}
+  shieldSpawn-=dt;if(shieldSpawn<=0){if(Math.random()<.8)spawnShield();shieldSpawn=18+Math.random()*8}
   obstacles.forEach(o=>{o.y+=o.vy*dt;o.rot+=dt*1.5});collectibles.forEach(c=>{c.y+=c.vy*dt;c.spin+=dt*2.4});
   obstacles=obstacles.filter(o=>o.y<H+30);collectibles=collectibles.filter(c=>c.y<H+30);
-  for(const o of obstacles){if(hit(player,o,2)){finish();return}}
-  collectibles=collectibles.filter(c=>{if(hit(player,c,5)){stars++;starsEl.textContent=stars;burst(c.x,c.y,'#8deaff');return false}return true});
+  for(const o of obstacles){if(hit(player,o,2)){if(shieldCharges>0){shieldCharges=0;burst(o.x,o.y,'#c9aaff');o.y=H+100}else{finish();return}}}
+  collectibles=collectibles.filter(c=>{if(hit(player,c,5)){if(c.type==='shield'){shieldCharges=1;burst(c.x,c.y,'#c9aaff')}else{stars++;starsEl.textContent=stars;burst(c.x,c.y,'#8deaff')}return false}return true});
   particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;p.vx*=.98;p.vy*=.98});particles=particles.filter(p=>p.life>0);
  }
  function loop(t){if(!running||paused)return;const dt=Math.min((t-last)/1000,.04);last=t;update(dt);draw(dt);if(running)raf=requestAnimationFrame(loop)}
