@@ -27,13 +27,17 @@ if(wardStartButton)wardStartButton.addEventListener('click',()=>{
 });
 window.addEventListener('error',e=>{
   const n=document.querySelector('#loading');
-  if(n){n.style.display='block';n.textContent='遊戲啟動錯誤：'+(e.message||'請重新整理');}
+  const detail=(e.message||'未知錯誤')+(e.filename?'（'+e.filename.split('/').pop()+':'+e.lineno+':'+e.colno+'）':'');
+  if(n){n.style.display='block';n.textContent='啟動失敗：'+detail;}
   if(wardStartButton){wardStartButton.disabled=false;wardStartButton.textContent='重新載入遊戲';wardStartButton.onclick=()=>location.reload();}
 });
 window.addEventListener('unhandledrejection',e=>{
   const n=document.querySelector('#loading');
-  if(n){n.style.display='block';n.textContent='遊戲載入失敗：請確認網路後重新載入';}
+  const reason=e.reason;
+  const detail=reason&&(reason.stack||reason.message)||String(reason||'未知載入錯誤');
+  if(n){n.style.display='block';n.textContent='載入失敗：'+detail.slice(0,220);}
   if(wardStartButton){wardStartButton.disabled=false;wardStartButton.textContent='重新載入遊戲';wardStartButton.onclick=()=>location.reload();}
+  console.error('Ward startup rejected:',reason);
 });
 </script>
 <script type="module">
