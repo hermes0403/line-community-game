@@ -59,7 +59,7 @@ function interact(){for(let i=0;i<cells.length;i++){if(!got[i]&&near(player,cell
 if(near(player,exit,1.2)){if(got.every(Boolean)){finish(true)}else say('安全門沒有電。還缺 '+(3-got.filter(Boolean).length)+' 個備用電源。');return}
 say('只有牆壁的回音。')}
 function finish(win){ended=true;started=false;end.style.display='flex';document.querySelector('#endtitle').textContent=win?'你逃出去了':'你被困在病棟';document.querySelector('#endtext').textContent=win?'天快亮了。你身後的門，慢慢自己關上。':'黑暗吞沒了最後一點光。這棟病院仍然沒有安靜。';}
-function move(dt){const speed=2.15*dt,rot=1.9*dt;if(keys.turnL||keys.ArrowLeft||keys.q)player.a-=rot;if(keys.turnR||keys.ArrowRight||keys.e)player.a+=rot;let f=(keys.forward||keys.w||keys.ArrowUp?1:0)-(keys.back||keys.s||keys.ArrowDown?1:0),side=(keys.right?1:0)-(keys.left?1:0);let dx=(Math.cos(player.a)*f-Math.sin(player.a)*side)*speed,dy=(Math.sin(player.a)*f+Math.cos(player.a)*side)*speed;if(!wall(player.x+dx*2,player.y))player.x+=dx;if(!wall(player.x,player.y+dy*2))player.y+=dy}
+function move(dt){const speed=2.15*dt,rot=1.9*dt;if(keys.turnL||keys.ArrowLeft||keys.a)player.a-=rot;if(keys.turnR||keys.ArrowRight||keys.d)player.a+=rot;let f=(keys.forward||keys.w||keys.ArrowUp?1:0)-(keys.back||keys.s||keys.ArrowDown?1:0),side=(keys.right?1:0)-(keys.left?1:0);let dx=(Math.cos(player.a)*f-Math.sin(player.a)*side)*speed,dy=(Math.sin(player.a)*f+Math.cos(player.a)*side)*speed;if(!wall(player.x+dx*2,player.y))player.x+=dx;if(!wall(player.x,player.y+dy*2))player.y+=dy}
 function loop(t){if(!started)return;const dt=Math.min(.04,(t-last)/1000||0);last=t;elapsed+=dt;move(dt);
 if(monster.active){const d=Math.hypot(player.x-monster.x,player.y-monster.y);if(d>2.4){const a=Math.atan2(player.y-monster.y,player.x-monster.x);let nx=monster.x+Math.cos(a)*dt*.5,ny=monster.y+Math.sin(a)*dt*.5;if(!wall(nx,monster.y))monster.x=nx;if(!wall(monster.x,ny))monster.y=ny}
 if(d<4.2&&elapsed-heard>5){heard=elapsed;say('你身後傳來緩慢的腳步聲……');}
@@ -68,7 +68,7 @@ if(d<5&&Math.random()<dt*.09){scare=Math.min(1,scare+.5)}
 }
 scare=Math.max(0,scare-dt*.65);if(elapsed>20&&elapsed<21)say('手電筒開始不穩定地閃爍。');render();requestAnimationFrame(loop)}
 function begin(){intro.style.display='none';started=true;ended=false;last=performance.now();sound('amb');requestAnimationFrame(loop)}
-function reset(){player.x=1.7;player.y=1.7;player.a=0;monster.x=13.3;monster.y=13.2;monster.active=false;got.fill(false);elapsed=0;heard=0;scare=0;count.textContent='備用電源 0 / 3';end.style.display='none';begin()}
+function reset(){player.x=1.7;player.y=1.7;player.a=0;monster.x=13.2;monster.y=9.5;monster.active=false;got.fill(false);elapsed=0;heard=0;scare=0;count.textContent='備用電源 0 / 3';end.style.display='none';begin()}
 document.querySelector('#start').onclick=begin;document.querySelector('#retry').onclick=reset;
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='e'&&!e.repeat)interact()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.querySelectorAll('.ctl').forEach(b=>{const k=b.dataset.key;const down=e=>{e.preventDefault();if(k==='use')interact();else keys[k]=true};const up=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)});
