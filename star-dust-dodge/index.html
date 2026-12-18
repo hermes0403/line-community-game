@@ -1,83 +1,77 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#20252b">
-<title>星塵閃避</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080b0d"><title>回聲病棟</title>
 <style>
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#20252b;color:#f4f0df;font-family:ui-rounded,"Noto Sans TC",system-ui,sans-serif}
-body{display:grid;place-items:center}
-#game{position:relative;width:min(100vw,760px);height:100dvh;max-height:980px;overflow:hidden;background:#283139;touch-action:none}
-canvas{display:block;width:100%;height:100%;touch-action:none}
-.top{position:absolute;top:max(14px,env(safe-area-inset-top));left:18px;right:18px;display:flex;align-items:center;justify-content:space-between;pointer-events:none;text-shadow:0 2px 4px #111}
-.name{font-size:14px;font-weight:800;letter-spacing:2px;opacity:.9}
-.score{font-size:18px;font-weight:900}
-.hint{position:absolute;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));text-align:center;font-size:12px;letter-spacing:1px;color:#e8e4d5a8;pointer-events:none}
-#again{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #f4f0df;border-radius:999px;padding:12px 23px;background:#283139;color:#f4f0df;font-size:15px;font-weight:800;display:none;box-shadow:3px 4px 0 #1118}
-#again:active{transform:translate(-50%,-48%)}
-</style>
-</head>
-<body>
-<main id="game">
-<canvas id="c"></canvas>
-<div class="top"><div class="name">✳ 星塵閃避</div><div class="score" id="score">0</div></div>
-<div class="hint" id="hint">按住畫面移動小星星，躲開亂飛的石頭 ✦</div>
-<button id="again">再玩一次 ↻</button>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050708;color:#e7e3d8;font-family:system-ui,"Noto Sans TC",sans-serif}#game{position:relative;width:100%;height:100dvh;background:#080b0d;overflow:hidden}canvas{width:100%;height:100%;display:block;image-rendering:pixelated}#hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 2px 5px #000}#top{position:absolute;top:max(14px,env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;font-size:12px;letter-spacing:2px;color:#b8b6ad}#objective{position:absolute;top:52px;left:16px;font-size:13px;color:#d4d0c5}#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#ddd9cc88;font-size:18px}#msg{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);width:88%;text-align:center;font-size:14px;line-height:1.7;color:#eee9dc;opacity:0;transition:opacity .3s}#intro,#end{position:absolute;inset:0;background:radial-gradient(ellipse at center,#222a2a 0%,#080b0d 72%);display:flex;align-items:center;justify-content:center;text-align:center;padding:28px}#end{display:none}#intro .panel,#end .panel{max-width:430px}h1{font-size:clamp(32px,8vw,54px);letter-spacing:7px;margin:0 0 12px;font-weight:800}p{color:#aaa99f;line-height:1.9;font-size:14px}.btn{pointer-events:auto;border:1px solid #b7b4a5;background:#d8d2c0;color:#171a19;padding:13px 30px;font-size:15px;font-weight:800;letter-spacing:2px;margin-top:16px;border-radius:2px}.small{font-size:11px;color:#77786f;letter-spacing:1px}#mobile{position:absolute;inset:auto 0 max(22px,env(safe-area-inset-bottom));display:none;justify-content:space-between;padding:0 18px;pointer-events:none}.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,46px);gap:5px}.actions{display:flex;align-items:end;gap:8px}.ctl{pointer-events:auto;border:1px solid #d8d2c044;background:#111a;color:#e7e3d8;border-radius:4px;width:48px;height:46px;font-size:18px;touch-action:none}.ctl:active{background:#ddd3b544}.actions .ctl{width:62px;height:56px;font-size:12px;letter-spacing:1px}.hidden{display:none!important}
+@media(pointer:coarse){#mobile{display:flex}}
+</style></head>
+<body><main id="game"><canvas id="view"></canvas>
+<div id="hud"><div id="top"><span>CASE 07 / ECHO WARD</span><span id="count">備用電源 0 / 3</span></div><div id="objective">找到 3 個電源，打開安全出口。</div><div id="cross">+</div><div id="msg"></div></div>
+<div id="mobile"><div class="pad"><span></span><button class="ctl" data-key="forward">▲</button><span></span><button class="ctl" data-key="left">◀</button><button class="ctl" data-key="back">▼</button><button class="ctl" data-key="right">▶</button></div><div class="actions"><button class="ctl" data-key="turnL">↶</button><button class="ctl" data-key="use">調查</button><button class="ctl" data-key="turnR">↷</button></div></div>
+<div id="intro"><div class="panel"><div class="small">一款短篇第一人稱恐怖遊戲</div><h1>回聲病棟</h1><p>凌晨 02:17，你在廢棄病棟醒來。<br>出口的電源被拆走了。<br>走廊深處，似乎有什麼東西一直跟著你。</p><p>WASD 移動・方向鍵轉向・E 調查<br>手機使用畫面下方按鈕</p><button class="btn" id="start">進入病棟</button><p class="small">建議戴上耳機・注意周遭環境</p></div></div>
+<div id="end"><div class="panel"><div class="small">CASE 07 / CLOSED</div><h1 id="endtitle">你離開了</h1><p id="endtext">走廊終於安靜下來。</p><button class="btn" id="retry">重新進入</button></div></div>
 </main>
 <script>
 (()=>{
-const canvas=document.querySelector('#c'),ctx=canvas.getContext('2d'),scoreEl=document.querySelector('#score'),hint=document.querySelector('#hint'),again=document.querySelector('#again'),root=document.querySelector('#game');
-let W=0,H=0,D=1,player={x:0,y:0,tx:0},rocks=[],dust=[],score=0,best=+(localStorage.getItem('star-doodle-best')||0),time=0,last=0,spawn=0,playing=true,dead=false,pointer=false;
-const rand=(a,b)=>a+Math.random()*(b-a);
-function resize(){const r=root.getBoundingClientRect();W=r.width;H=r.height;D=Math.min(devicePixelRatio||1,2);canvas.width=W*D;canvas.height=H*D;ctx.setTransform(D,0,0,D,0,0);player.y=H*.78;if(!player.x)player.x=W/2;player.tx=player.x;draw()}
-window.addEventListener('resize',resize);
-function scribbleLine(x1,y1,x2,y2,color,width=2){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo((x1+x2)/2+rand(-2,2),(y1+y2)/2+rand(-2,2),x2,y2);ctx.stroke()}
-function background(){
- ctx.fillStyle='#283139';ctx.fillRect(0,0,W,H);
- // quiet chalkboard grain and loose doodle stars
- for(let i=0;i<95;i++){const x=(i*97.13)%W,y=(i*173.7)%H;ctx.globalAlpha=.035+(i%4)*.012;ctx.fillStyle='#f3efdf';ctx.fillRect(x,y,1.2,1.2)}ctx.globalAlpha=1;
- ctx.save();ctx.globalAlpha=.13;ctx.strokeStyle='#e9e4d4';ctx.lineWidth=2;
- for(let i=0;i<8;i++){let x=(i*113+43)%W,y=(i*157+90)%H,r=5+i%3*2;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(x-r-4,y);ctx.lineTo(x+r+4,y);ctx.moveTo(x,y-r-4);ctx.lineTo(x,y+r+4);ctx.stroke()}ctx.restore();
+const c=document.querySelector('#view'),g=c.getContext('2d'),intro=document.querySelector('#intro'),end=document.querySelector('#end'),msg=document.querySelector('#msg'),count=document.querySelector('#count'),objective=document.querySelector('#objective');
+let w,h,scale=1,started=false,ended=false,last=0,elapsed=0,turn=0,keys={},touch={},audio=null,heard=0,scare=0,fade=0;
+const map=[
+"1111111111111111",
+"1000001000000001",
+"1011001001110101",
+"1000000000010001",
+"1011101111011101",
+"1000100000010001",
+"1110101111010101",
+"1000001000010001",
+"1011101011110101",
+"1000000000000001",
+"1011110111011101",
+"1000010001000001",
+"1111011101011101",
+"1000000000000001",
+"1001110111011001",
+"1111111111111111"
+].map(s=>s.split('').map(Number));
+const player={x:1.7,y:1.7,a:0},monster={x:13.3,y:13.2,active:false};
+const cells=[{x:4.5,y:3.5},{x:9.5,y:7.5},{x:5.5,y:13.5}],got=[false,false,false],exit={x:14.2,y:1.5};
+const wall=(x,y)=>!map[Math.floor(y)]||map[Math.floor(y)][Math.floor(x)]!==0;
+function resize(){const r=document.querySelector('#game').getBoundingClientRect();w=r.width;h=r.height;scale=Math.min(devicePixelRatio||1,1.5);c.width=Math.floor(w*scale);c.height=Math.floor(h*scale);g.setTransform(scale,0,0,scale,0,0)}
+window.addEventListener('resize',resize);resize();
+function sound(type){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain();o.connect(v);v.connect(audio.destination);if(type==='scare'){o.type='sawtooth';o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(34,t+.55);v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.22,t+.03);v.gain.exponentialRampToValueAtTime(.0001,t+.65);o.start(t);o.stop(t+.7)}else{ o.type='sine';o.frequency.value=type==='pickup'?660:110;v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.07,t+.02);v.gain.exponentialRampToValueAtTime(.0001,t+.22);o.start(t);o.stop(t+.25)}}catch(e){}}
+function say(t){msg.textContent=t;msg.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>msg.style.opacity=0,2200)}
+function cast(){const cols=Math.ceil(w/2),z=new Float32Array(cols);for(let i=0;i<cols;i++){const cam=2*i/w-1,ra=player.a+Math.atan(cam*.72),dx=Math.cos(ra),dy=Math.sin(ra);let d=0,hit=0,hx=0,hy=0;while(d<20&&!hit){d+=.035;hx=player.x+dx*d;hy=player.y+dy*d;if(wall(hx,hy))hit=1}const corrected=d*Math.cos(ra-player.a);z[i]=corrected;const wh=Math.min(h*1.8,h/(corrected+.08)),top=h*.5-wh*.5;const shade=Math.max(.08,1-corrected/9)*(Math.abs((hx+hy)%1-.5)>.47?.8:1);g.fillStyle='rgb('+Math.floor(34*shade)+','+Math.floor(39*shade)+','+Math.floor(39*shade)+')';g.fillRect(i*2,top,2,wh);if(shade>.15){g.fillStyle='rgba(150,148,130,'+(.04*shade)+')';for(let k=0;k<3;k++)g.fillRect(i*2,top+((k*71+Math.floor(hx*7))%Math.max(1,wh)),2,1)}}return z}
+function sprite(x,y,zbuf,color,kind){const dx=x-player.x,dy=y-player.y,dist=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)-player.a;let a=ang;while(a>Math.PI)a-=Math.PI*2;while(a< -Math.PI)a+=Math.PI*2;if(Math.abs(a)>.75||dist<.15)return;const sx=w/2+Math.tan(a)/.72*w/2,size=Math.min(h*1.3,h/(dist+.1)*(kind==='monster'?1.35:.48)),left=sx-size/2,top=h/2-size*(kind==='monster'?.65:.5);if(left>w||left+size<0)return;const col=Math.max(0,Math.min(zbuf.length-1,Math.floor(sx/2)));if(dist>zbuf[col]+.3)return;
+if(kind==='monster'){g.save();g.globalAlpha=Math.min(1,Math.max(.12,1-dist/12));g.fillStyle='#080a0a';g.beginPath();g.ellipse(sx,top+size*.55,size*.28,size*.52,0,0,7);g.fill();g.beginPath();g.arc(sx,top+size*.12,size*.22,0,7);g.fill();g.fillStyle='#c7c4b2';g.shadowColor='#e8e0c2';g.shadowBlur=12;g.fillRect(sx-size*.11,top+size*.1,size*.055,Math.max(2,size*.025));g.fillRect(sx+size*.055,top+size*.1,size*.055,Math.max(2,size*.025));g.restore()}else{g.save();g.fillStyle='#b6ad8c';g.shadowColor='#d6c99b';g.shadowBlur=14;g.fillRect(sx-size*.16,top+size*.3,size*.32,size*.4);g.fillStyle='#e8e0c2';g.font='bold '+Math.max(10,size*.4)+'px sans-serif';g.textAlign='center';g.fillText('✧',sx,top+size*.6);g.restore()}}
+function render(){g.fillStyle='#101617';g.fillRect(0,0,w,h*.5);g.fillStyle='#171a18';g.fillRect(0,h*.5,w,h*.5);const grad=g.createLinearGradient(0,h*.5,0,h);grad.addColorStop(0,'#252622');grad.addColorStop(1,'#070909');g.fillStyle=grad;g.fillRect(0,h*.5,w,h*.5);
+const z=cast();cells.forEach((p,i)=>{if(!got[i])sprite(p.x,p.y,z,'#b6ad8c','cell')});sprite(exit.x,exit.y,z,'#aaa','exit');
+if(monster.active)sprite(monster.x,monster.y,z,'#000','monster');
+// flashlight cone vignette
+const light=g.createRadialGradient(w/2,h*.53,8,w/2,h*.53,Math.max(w,h)*.72);light.addColorStop(0,'rgba(225,220,190,.13)');light.addColorStop(.28,'rgba(150,155,140,.07)');light.addColorStop(1,'rgba(0,0,0,.9)');g.fillStyle=light;g.fillRect(0,0,w,h);
+// subtle film grain
+for(let i=0;i<90;i++){g.fillStyle='rgba(230,225,205,'+(Math.random()*.045)+')';g.fillRect(Math.random()*w,Math.random()*h,1,1)}
+if(scare>0){g.fillStyle='rgba(0,0,0,'+Math.min(.72,scare*.6)+')';g.fillRect(0,0,w,h);g.fillStyle='rgba(180,175,155,'+Math.min(.16,scare*.15)+')';g.fillRect(0,0,w,h)}
 }
-function drawPlayer(){
- const x=player.x,y=player.y;ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(time*5)*.08);
- ctx.strokeStyle='#fff7df';ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';
- // intentionally imperfect hand-drawn star character
- ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(5,-5);ctx.lineTo(17,-3);ctx.lineTo(8,5);ctx.lineTo(10,17);ctx.lineTo(0,11);ctx.lineTo(-10,17);ctx.lineTo(-8,5);ctx.lineTo(-17,-3);ctx.lineTo(-5,-5);ctx.closePath();ctx.stroke();
- ctx.fillStyle='#fff7df';ctx.beginPath();ctx.arc(-4,0,1.7,0,7);ctx.arc(4,0,1.7,0,7);ctx.fill();
- ctx.restore();
+function near(a,b,range){return Math.hypot(a.x-b.x,a.y-b.y)<range}
+function interact(){for(let i=0;i<cells.length;i++){if(!got[i]&&near(player,cells[i],.8)){got[i]=true;count.textContent='備用電源 '+got.filter(Boolean).length+' / 3';say('你找到一個備用電源。走廊裡傳來金屬聲……');sound('pickup');if(got.filter(Boolean).length===1){monster.active=true;say('遠處的燈閃了一下。你聽見腳步聲。')}return}}
+if(near(player,exit,1.2)){if(got.every(Boolean)){finish(true)}else say('安全門沒有電。還缺 '+(3-got.filter(Boolean).length)+' 個備用電源。');return}
+say('只有牆壁的回音。')}
+function finish(win){ended=true;started=false;end.style.display='flex';document.querySelector('#endtitle').textContent=win?'你逃出去了':'你被困在病棟';document.querySelector('#endtext').textContent=win?'天快亮了。你身後的門，慢慢自己關上。':'黑暗吞沒了最後一點光。這棟病院仍然沒有安靜。';}
+function move(dt){const speed=2.15*dt,rot=1.9*dt;if(keys.turnL||keys.ArrowLeft||keys.q)player.a-=rot;if(keys.turnR||keys.ArrowRight||keys.e)player.a+=rot;let f=(keys.forward||keys.w||keys.ArrowUp?1:0)-(keys.back||keys.s||keys.ArrowDown?1:0),side=(keys.right?1:0)-(keys.left?1:0);let dx=(Math.cos(player.a)*f-Math.sin(player.a)*side)*speed,dy=(Math.sin(player.a)*f+Math.cos(player.a)*side)*speed;if(!wall(player.x+dx*2,player.y))player.x+=dx;if(!wall(player.x,player.y+dy*2))player.y+=dy}
+function loop(t){if(!started)return;const dt=Math.min(.04,(t-last)/1000||0);last=t;elapsed+=dt;move(dt);
+if(monster.active){const d=Math.hypot(player.x-monster.x,player.y-monster.y);if(d>2.4){const a=Math.atan2(player.y-monster.y,player.x-monster.x);let nx=monster.x+Math.cos(a)*dt*.5,ny=monster.y+Math.sin(a)*dt*.5;if(!wall(nx,monster.y))monster.x=nx;if(!wall(monster.x,ny))monster.y=ny}
+if(d<4.2&&elapsed-heard>5){heard=elapsed;say('你身後傳來緩慢的腳步聲……');}
+if(d<.72){scare=1;sound('scare');render();setTimeout(()=>finish(false),450);return}
+if(d<5&&Math.random()<dt*.09){scare=Math.min(1,scare+.5)}
 }
-function drawRock(o){
- ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.rot);ctx.strokeStyle=o.color;ctx.lineWidth=2.8;ctx.lineCap='round';ctx.lineJoin='round';
- const s=o.r;ctx.beginPath();ctx.moveTo(-s*.8,-s*.25);ctx.lineTo(-s*.45,-s*.85);ctx.lineTo(s*.2,-s*.95);ctx.lineTo(s*.85,-s*.35);ctx.lineTo(s*.7,s*.55);ctx.lineTo(0,s*.9);ctx.lineTo(-s*.75,s*.45);ctx.closePath();ctx.stroke();
- scribbleLine(-s*.25,-s*.2,s*.25,s*.15,o.color,1.5);ctx.restore();
-}
-function draw(){
- background();
- // drifting tiny chalk dust
- dust.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle='#fff1d0';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()});ctx.globalAlpha=1;
- rocks.forEach(drawRock);drawPlayer();
- if(dead){ctx.fillStyle='#171d22aa';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff3dc';ctx.textAlign='center';ctx.font='bold 26px ui-rounded,system-ui';ctx.fillText('哎呀，撞到了！',W/2,H*.43);ctx.font='14px ui-rounded,system-ui';ctx.fillText('這次拿了 '+score+' 分',W/2,H*.43+30)}
-}
-function burst(x,y){for(let i=0;i<13;i++){let a=rand(0,Math.PI*2),v=rand(35,150);dust.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rand(.25,.65),r:rand(1,3)})}}
-function spawnRock(){let r=rand(12,24);rocks.push({x:rand(r+8,W-r-8),y:-r-5,r,vy:rand(125,205)+Math.min(150,time*3.2),vx:rand(-24,24),rot:rand(0,6),spin:rand(-2,2),color:['#f1e8cc','#d9d2bd','#f4c7a1'][Math.floor(rand(0,3))]})}
-function finish(){dead=true;playing=false;burst(player.x,player.y);hint.textContent='最高紀錄 '+best+' 分';again.style.display='block';}
-function reset(){rocks=[];dust=[];score=0;time=0;spawn=.4;dead=false;playing=true;player.x=W/2;player.tx=W/2;scoreEl.textContent='0';hint.textContent='按住畫面移動小星星，躲開亂飛的石頭 ✦';again.style.display='none';last=performance.now();requestAnimationFrame(loop)}
-function loop(t){if(!playing)return;let dt=Math.min((t-last)/1000,.04);last=t;time+=dt;score=Math.floor(time*10);scoreEl.textContent=score;player.x+=(player.tx-player.x)*Math.min(1,dt*13);spawn-=dt;if(spawn<=0){spawnRock();spawn=Math.max(.28,.85-time*.009)+rand(0,.3)}
- rocks.forEach(o=>{o.x+=o.vx*dt;o.y+=o.vy*dt;o.rot+=o.spin*dt;if(o.x<o.r||o.x>W-o.r)o.vx*=-1});
- rocks=rocks.filter(o=>o.y<H+o.r);dust.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;p.vx*=.97;p.vy*=.97});dust=dust.filter(p=>p.life>0);
- for(const o of rocks){let dx=o.x-player.x,dy=o.y-player.y;if(dx*dx+dy*dy<(o.r+12)*(o.r+12)){finish();break}}
- draw();if(playing)requestAnimationFrame(loop)}
-function setTarget(x){player.tx=Math.max(22,Math.min(W-22,x))}
-canvas.addEventListener('pointerdown',e=>{pointer=true;canvas.setPointerCapture(e.pointerId);setTarget(e.clientX-root.getBoundingClientRect().left)});
-canvas.addEventListener('pointermove',e=>{if(pointer)setTarget(e.clientX-root.getBoundingClientRect().left)});
-canvas.addEventListener('pointerup',()=>pointer=false);canvas.addEventListener('pointercancel',()=>pointer=false);
-window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')setTarget(player.tx-38);if(e.key==='ArrowRight'||e.key==='d')setTarget(player.tx+38);if(dead&&(e.key===' '||e.key==='Enter'))reset()});
-again.addEventListener('click',reset);
-resize();last=performance.now();requestAnimationFrame(loop);
+scare=Math.max(0,scare-dt*.65);if(elapsed>20&&elapsed<21)say('手電筒開始不穩定地閃爍。');render();requestAnimationFrame(loop)}
+function begin(){intro.style.display='none';started=true;ended=false;last=performance.now();sound('amb');requestAnimationFrame(loop)}
+function reset(){player.x=1.7;player.y=1.7;player.a=0;monster.x=13.3;monster.y=13.2;monster.active=false;got.fill(false);elapsed=0;heard=0;scare=0;count.textContent='備用電源 0 / 3';end.style.display='none';begin()}
+document.querySelector('#start').onclick=begin;document.querySelector('#retry').onclick=reset;
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='e'&&!e.repeat)interact()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('.ctl').forEach(b=>{const k=b.dataset.key;const down=e=>{e.preventDefault();if(k==='use')interact();else keys[k]=true};const up=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)});
+render();
 })();
-</script>
-</main>
-</body></html>
+</script></main></body></html>
