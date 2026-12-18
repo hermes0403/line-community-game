@@ -40,15 +40,11 @@ scene.add(new THREE.HemisphereLight(0x89918b,0x171b19,.42));const ambient=new TH
 const floor=box(scene,0,-.16,0,72,.3,72,floorMat,false);box(scene,0,3.55,0,72,.2,72,ceilMat,false);
 // A connected, cross-shaped hospital layout with side rooms.
 const segments=[
-[0,-22,42,1],[0,22,42,1],[-22,0,1,42],[22,0,1,42],
-[-10,-9,1,25],[10,-9,1,25],[-10,9,1,25],[10,9,1,25],
-[-22,-10,20,1],[22,-10,20,1],[-22,10,20,1],[22,10,20,1],
-[-29,-22,14,1],[29,-22,14,1],[-29,22,14,1],[29,22,14,1]
+[0,22,44,1],[-22,0,1,44],[22,0,1,44],[-12,-22,20,1],[12,-22,20,1]
 ];
 segments.forEach(([x,z,sx,sz])=>wall(x, z, sx, sz));
 // Room dividers create alcoves and open thresholds.
-for(const z of [-17,17]){wall(-17,z,1,9);wall(17,z,1,9);wall(-22,z-4,12,1);wall(22,z-4,12,1);wall(-22,z+4,12,1);wall(22,z+4,12,1)}
-for(const x of [-17,17]){wall(x,-17,9,1);wall(x,17,9,1);wall(x-4,-22,1,12);wall(x+4,-22,1,12);wall(x-4,22,1,12);wall(x+4,22,1,12)}
+// Open treatment bays are divided by furniture and curtains rather than blocking walls.
 // Scattered clinical furniture and abandoned equipment.
 makeBed(-15,-14,.15);makeBed(15,-14,-.2);makeBed(-15,14,Math.PI);makeBed(15,14,Math.PI+.25);
 makeWheelchair(-5,-12,.3);makeWheelchair(14,5,Math.PI/2);makeWheelchair(-14,7,-.5);
