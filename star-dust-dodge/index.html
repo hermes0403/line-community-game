@@ -1,77 +1,87 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#080b0d"><title>回聲病棟</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07090a">
+<title>回聲病棟｜第一人稱恐怖探索</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050708;color:#e7e3d8;font-family:system-ui,"Noto Sans TC",sans-serif}#game{position:relative;width:100%;height:100dvh;background:#080b0d;overflow:hidden}canvas{width:100%;height:100%;display:block;image-rendering:pixelated}#hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 2px 5px #000}#top{position:absolute;top:max(14px,env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;font-size:12px;letter-spacing:2px;color:#b8b6ad}#objective{position:absolute;top:52px;left:16px;font-size:13px;color:#d4d0c5}#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#ddd9cc88;font-size:18px}#msg{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);width:88%;text-align:center;font-size:14px;line-height:1.7;color:#eee9dc;opacity:0;transition:opacity .3s}#intro,#end{position:absolute;inset:0;background:radial-gradient(ellipse at center,#222a2a 0%,#080b0d 72%);display:flex;align-items:center;justify-content:center;text-align:center;padding:28px}#end{display:none}#intro .panel,#end .panel{max-width:430px}h1{font-size:clamp(32px,8vw,54px);letter-spacing:7px;margin:0 0 12px;font-weight:800}p{color:#aaa99f;line-height:1.9;font-size:14px}.btn{pointer-events:auto;border:1px solid #b7b4a5;background:#d8d2c0;color:#171a19;padding:13px 30px;font-size:15px;font-weight:800;letter-spacing:2px;margin-top:16px;border-radius:2px}.small{font-size:11px;color:#77786f;letter-spacing:1px}#mobile{position:absolute;inset:auto 0 max(22px,env(safe-area-inset-bottom));display:none;justify-content:space-between;padding:0 18px;pointer-events:none}.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,46px);gap:5px}.actions{display:flex;align-items:end;gap:8px}.ctl{pointer-events:auto;border:1px solid #d8d2c044;background:#111a;color:#e7e3d8;border-radius:4px;width:48px;height:46px;font-size:18px;touch-action:none}.ctl:active{background:#ddd3b544}.actions .ctl{width:62px;height:56px;font-size:12px;letter-spacing:1px}.hidden{display:none!important}
-@media(pointer:coarse){#mobile{display:flex}}
-</style></head>
-<body><main id="game"><canvas id="view"></canvas>
-<div id="hud"><div id="top"><span>CASE 07 / ECHO WARD</span><span id="count">備用電源 0 / 3</span></div><div id="objective">找到 3 個電源，打開安全出口。</div><div id="cross">+</div><div id="msg"></div></div>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050607;color:#e8e5dc;font-family:system-ui,"Noto Sans TC",sans-serif}#game{position:relative;width:100%;height:100dvh;overflow:hidden;background:#080a0b}canvas{display:block;width:100%;height:100%;touch-action:none}#hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 2px 8px #000}#top{position:absolute;top:max(15px,env(safe-area-inset-top));left:17px;right:17px;display:flex;justify-content:space-between;font-size:11px;letter-spacing:2px;color:#d1cec2}#objective{position:absolute;top:48px;left:17px;font-size:12px;color:#c1beb2}#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;color:#d9d4c4aa}#msg{position:absolute;left:50%;top:65%;transform:translate(-50%,-50%);width:88%;text-align:center;font-size:14px;line-height:1.8;color:#eee9dc;opacity:0;transition:opacity .3s}#intro,#end{position:absolute;inset:0;background:radial-gradient(ellipse at center,#242a29 0%,#090c0d 70%);display:flex;align-items:center;justify-content:center;text-align:center;padding:26px}#end{display:none}.panel{max-width:460px}h1{font-size:clamp(34px,8vw,58px);letter-spacing:8px;margin:0 0 12px;font-weight:800}p{color:#b9b7ad;line-height:1.9;font-size:14px}.small{font-size:10px;color:#888a82;letter-spacing:2px}.btn{pointer-events:auto;border:1px solid #c4bead;background:#d9d2c0;color:#171a19;padding:14px 32px;font-size:14px;font-weight:800;letter-spacing:3px;margin-top:15px;border-radius:2px}#mobile{position:absolute;inset:auto 0 max(18px,env(safe-area-inset-bottom));display:none;justify-content:space-between;padding:0 15px;pointer-events:none}.pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,48px);gap:5px}.actions{display:flex;align-items:end;gap:7px}.ctl{pointer-events:auto;border:1px solid #e5e0ce55;background:#101614bb;color:#eee9dc;border-radius:5px;width:52px;height:48px;font-size:18px;touch-action:none;backdrop-filter:blur(5px)}.actions .ctl{width:59px;height:54px;font-size:12px;letter-spacing:1px}.ctl:active{background:#c7c0a955}@media(pointer:coarse){#mobile{display:flex}}#loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;letter-spacing:3px;color:#c5c0b2;pointer-events:none}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body><main id="game"><div id="loading">正在載入病棟……</div><div id="hud"><div id="top"><span>CASE 07 / ECHO WARD</span><span id="count">備用電源 0 / 3</span></div><div id="objective">找到三個備用電源，前往安全出口。</div><div id="cross">+</div><div id="msg"></div></div>
 <div id="mobile"><div class="pad"><span></span><button class="ctl" data-key="forward">▲</button><span></span><button class="ctl" data-key="left">◀</button><button class="ctl" data-key="back">▼</button><button class="ctl" data-key="right">▶</button></div><div class="actions"><button class="ctl" data-key="turnL">↶</button><button class="ctl" data-key="use">調查</button><button class="ctl" data-key="turnR">↷</button></div></div>
-<div id="intro"><div class="panel"><div class="small">一款短篇第一人稱恐怖遊戲</div><h1>回聲病棟</h1><p>凌晨 02:17，你在廢棄病棟醒來。<br>出口的電源被拆走了。<br>走廊深處，似乎有什麼東西一直跟著你。</p><p>WASD 移動・方向鍵轉向・E 調查<br>手機使用畫面下方按鈕</p><button class="btn" id="start">進入病棟</button><p class="small">建議戴上耳機・注意周遭環境</p></div></div>
-<div id="end"><div class="panel"><div class="small">CASE 07 / CLOSED</div><h1 id="endtitle">你離開了</h1><p id="endtext">走廊終於安靜下來。</p><button class="btn" id="retry">重新進入</button></div></div>
-</main>
-<script>
-(()=>{
-const c=document.querySelector('#view'),g=c.getContext('2d'),intro=document.querySelector('#intro'),end=document.querySelector('#end'),msg=document.querySelector('#msg'),count=document.querySelector('#count'),objective=document.querySelector('#objective');
-let w,h,scale=1,started=false,ended=false,last=0,elapsed=0,turn=0,keys={},touch={},audio=null,heard=0,scare=0,fade=0;
-const map=[
-"1111111111111111",
-"1000001000000001",
-"1011001001110101",
-"1000000000010001",
-"1011101111011101",
-"1000100000010001",
-"1110101111010101",
-"1000001000010001",
-"1011101011110101",
-"1000000000000001",
-"1011110111011101",
-"1000010001000001",
-"1111011101011101",
-"1000000000000001",
-"1001110111011001",
-"1111111111111111"
-].map(s=>s.split('').map(Number));
-const player={x:1.7,y:1.7,a:0},monster={x:13.3,y:13.2,active:false};
-const cells=[{x:4.5,y:3.5},{x:9.5,y:7.5},{x:5.5,y:13.5}],got=[false,false,false],exit={x:14.2,y:1.5};
-const wall=(x,y)=>!map[Math.floor(y)]||map[Math.floor(y)][Math.floor(x)]!==0;
-function resize(){const r=document.querySelector('#game').getBoundingClientRect();w=r.width;h=r.height;scale=Math.min(devicePixelRatio||1,1.5);c.width=Math.floor(w*scale);c.height=Math.floor(h*scale);g.setTransform(scale,0,0,scale,0,0)}
-window.addEventListener('resize',resize);resize();
-function sound(type){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain();o.connect(v);v.connect(audio.destination);if(type==='scare'){o.type='sawtooth';o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(34,t+.55);v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.22,t+.03);v.gain.exponentialRampToValueAtTime(.0001,t+.65);o.start(t);o.stop(t+.7)}else{ o.type='sine';o.frequency.value=type==='pickup'?660:110;v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.07,t+.02);v.gain.exponentialRampToValueAtTime(.0001,t+.22);o.start(t);o.stop(t+.25)}}catch(e){}}
-function say(t){msg.textContent=t;msg.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>msg.style.opacity=0,2200)}
-function cast(){const cols=Math.ceil(w/2),z=new Float32Array(cols);for(let i=0;i<cols;i++){const cam=2*i/w-1,ra=player.a+Math.atan(cam*.72),dx=Math.cos(ra),dy=Math.sin(ra);let d=0,hit=0,hx=0,hy=0;while(d<20&&!hit){d+=.035;hx=player.x+dx*d;hy=player.y+dy*d;if(wall(hx,hy))hit=1}const corrected=d*Math.cos(ra-player.a);z[i]=corrected;const wh=Math.min(h*1.8,h/(corrected+.08)),top=h*.5-wh*.5;const shade=Math.max(.08,1-corrected/9)*(Math.abs((hx+hy)%1-.5)>.47?.8:1);g.fillStyle='rgb('+Math.floor(34*shade)+','+Math.floor(39*shade)+','+Math.floor(39*shade)+')';g.fillRect(i*2,top,2,wh);if(shade>.15){g.fillStyle='rgba(150,148,130,'+(.04*shade)+')';for(let k=0;k<3;k++)g.fillRect(i*2,top+((k*71+Math.floor(hx*7))%Math.max(1,wh)),2,1)}}return z}
-function sprite(x,y,zbuf,color,kind){const dx=x-player.x,dy=y-player.y,dist=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)-player.a;let a=ang;while(a>Math.PI)a-=Math.PI*2;while(a< -Math.PI)a+=Math.PI*2;if(Math.abs(a)>.75||dist<.15)return;const sx=w/2+Math.tan(a)/.72*w/2,size=Math.min(h*1.3,h/(dist+.1)*(kind==='monster'?1.35:.48)),left=sx-size/2,top=h/2-size*(kind==='monster'?.65:.5);if(left>w||left+size<0)return;const col=Math.max(0,Math.min(zbuf.length-1,Math.floor(sx/2)));if(dist>zbuf[col]+.3)return;
-if(kind==='monster'){g.save();g.globalAlpha=Math.min(1,Math.max(.12,1-dist/12));g.fillStyle='#080a0a';g.beginPath();g.ellipse(sx,top+size*.55,size*.28,size*.52,0,0,7);g.fill();g.beginPath();g.arc(sx,top+size*.12,size*.22,0,7);g.fill();g.fillStyle='#c7c4b2';g.shadowColor='#e8e0c2';g.shadowBlur=12;g.fillRect(sx-size*.11,top+size*.1,size*.055,Math.max(2,size*.025));g.fillRect(sx+size*.055,top+size*.1,size*.055,Math.max(2,size*.025));g.restore()}else{g.save();g.fillStyle='#b6ad8c';g.shadowColor='#d6c99b';g.shadowBlur=14;g.fillRect(sx-size*.16,top+size*.3,size*.32,size*.4);g.fillStyle='#e8e0c2';g.font='bold '+Math.max(10,size*.4)+'px sans-serif';g.textAlign='center';g.fillText('✧',sx,top+size*.6);g.restore()}}
-function render(){g.fillStyle='#101617';g.fillRect(0,0,w,h*.5);g.fillStyle='#171a18';g.fillRect(0,h*.5,w,h*.5);const grad=g.createLinearGradient(0,h*.5,0,h);grad.addColorStop(0,'#252622');grad.addColorStop(1,'#070909');g.fillStyle=grad;g.fillRect(0,h*.5,w,h*.5);
-const z=cast();cells.forEach((p,i)=>{if(!got[i])sprite(p.x,p.y,z,'#b6ad8c','cell')});sprite(exit.x,exit.y,z,'#aaa','exit');
-if(monster.active)sprite(monster.x,monster.y,z,'#000','monster');
-// flashlight cone vignette
-const light=g.createRadialGradient(w/2,h*.53,8,w/2,h*.53,Math.max(w,h)*.72);light.addColorStop(0,'rgba(225,220,190,.13)');light.addColorStop(.28,'rgba(150,155,140,.07)');light.addColorStop(1,'rgba(0,0,0,.9)');g.fillStyle=light;g.fillRect(0,0,w,h);
-// subtle film grain
-for(let i=0;i<90;i++){g.fillStyle='rgba(230,225,205,'+(Math.random()*.045)+')';g.fillRect(Math.random()*w,Math.random()*h,1,1)}
-if(scare>0){g.fillStyle='rgba(0,0,0,'+Math.min(.72,scare*.6)+')';g.fillRect(0,0,w,h);g.fillStyle='rgba(180,175,155,'+Math.min(.16,scare*.15)+')';g.fillRect(0,0,w,h)}
+<div id="intro"><div class="panel"><div class="small">第一人稱・3D 恐怖探索</div><h1>回聲病棟</h1><p>凌晨 02:17，你在一間早已停用的醫院醒來。<br>緊急出口斷電，走廊深處傳來拖行聲。<br>你只能靠手電筒，找到離開這裡的方法。</p><p>WASD 移動・滑鼠或方向鍵轉向・E 調查<br>手機使用畫面下方按鈕</p><button class="btn" id="start">進入病棟</button><p class="small">建議戴上耳機遊玩</p></div></div>
+<div id="end"><div class="panel"><div class="small">CASE 07 / CLOSED</div><h1 id="endtitle">你離開了</h1><p id="endtext">走廊終於安靜下來。</p><button class="btn" id="retry">重新進入</button></div></div></main>
+<script type="module">
+import * as THREE from 'three';
+const root=document.querySelector('#game'),loading=document.querySelector('#loading'),intro=document.querySelector('#intro'),end=document.querySelector('#end'),msg=document.querySelector('#msg'),count=document.querySelector('#count'),objective=document.querySelector('#objective');
+let scene,camera,renderer,clock,flash,monster,started=false,ended=false,elapsed=0,heard=0,scare=0,mouseDown=false,lastX=0,audio=null,amb=null;
+const keys={},colliders=[],pickups=[],decor=[];
+const player={x:0,z:0,yaw:0,pitch:0,speed:3.25};
+const WORLD=72;
+function canvasTexture(draw,w=512,h=512,repeat=1){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+const floorTex=canvasTexture((x,w,h)=>{x.fillStyle='#66645c';x.fillRect(0,0,w,h);for(let i=0;i<18000;i++){const v=70+Math.random()*55;x.fillStyle='rgba('+v+','+v+','+(v-7)+','+(.08+Math.random()*.12)+')';x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*3,1+Math.random()*3)}x.strokeStyle='#343733';x.lineWidth=5;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*w/4,0);x.lineTo(i*w/4,h);x.stroke();x.beginPath();x.moveTo(0,i*h/4);x.lineTo(w,i*h/4);x.stroke()}},512,512,5);
+const wallTex=canvasTexture((x,w,h)=>{x.fillStyle='#77766c';x.fillRect(0,0,w,h);for(let i=0;i<24000;i++){const v=75+Math.random()*90;x.fillStyle='rgba('+v+','+v+','+(v-9)+','+Math.random()*.18+')';x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*5,1+Math.random()*5)}for(let i=0;i<12;i++){x.fillStyle='rgba(28,32,29,'+(.04+Math.random()*.1)+')';x.beginPath();x.ellipse(Math.random()*w,Math.random()*h,15+Math.random()*55,8+Math.random()*35,Math.random(),0,Math.PI*2);x.fill()}x.fillStyle='#454941';x.fillRect(0,h*.72,w,h*.28);x.fillStyle='#969184';x.fillRect(0,h*.70,w,5)},512,512,2);
+const ceilingTex=canvasTexture((x,w,h)=>{x.fillStyle='#565951';x.fillRect(0,0,w,h);for(let i=0;i<10000;i++){x.fillStyle='rgba(10,15,13,'+(Math.random()*.16)+')';x.fillRect(Math.random()*w,Math.random()*h,2,2)}},512,512,3);
+function mat(color,rough=.9,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
+const wallMat=new THREE.MeshStandardMaterial({map:wallTex,roughness:.98}),floorMat=new THREE.MeshStandardMaterial({map:floorTex,roughness:1}),ceilMat=new THREE.MeshStandardMaterial({map:ceilingTex,roughness:1});
+function box(parent,x,y,z,sx,sy,sz,material,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m}
+function addCollider(x,z,sx,sz){colliders.push({x,z,sx,sz})}
+function wall(x,z,sx,sz){box(scene,x,1.7,z,sx,3.4,sz,wallMat);addCollider(x,z,sx,sz)}
+function makeBed(x,z,rot=0){const group=new THREE.Group();group.position.set(x,0,z);group.rotation.y=rot;scene.add(group);const steel=mat('#68716f',.55,.6),sheet=mat('#b9b7aa'),pillow=mat('#d4d0c1'),dark=mat('#252b2a',.8);box(group,0,.62,0,1.15,.12,2.25,steel);box(group,0,.79,0,1.08,.18,2.15,sheet);box(group,0,.91,-.78,.92,.12,.52,pillow);for(const a of [-.48,.48])for(const b of [-.92,.92]){box(group,a,.29,b,.055,.58,.055,steel);const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.07,12),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(a,.12,b);group.add(wheel)}box(group,0,1.1,1.05,1.15,.08,.07,steel);return group}
+function makeCabinet(x,z,rot=0){const q=new THREE.Group();q.position.set(x,0,z);q.rotation.y=rot;scene.add(q);const metal=mat('#56615e',.65,.55),glass=new THREE.MeshStandardMaterial({color:'#182321',roughness:.2,metalness:.2});box(q,0,1,0,.9,2,.65,metal);box(q,0,1,.34,.78,1.78,.025,glass);for(let y=.45;y<1.8;y+=.42)box(q,.28,y,.37,.06,.035,.025,mat('#a5a28f',.45,.5));return q}
+function makeWheelchair(x,z,rot=0){const q=new THREE.Group();q.position.set(x,0,z);q.rotation.y=rot;scene.add(q);const steel=mat('#69736e',.45,.7),seat=mat('#333a37');for(const a of [-.42,.42]){const w=new THREE.Mesh(new THREE.TorusGeometry(.38,.035,8,24),steel);w.position.set(a,.43,0);w.rotation.y=Math.PI/2;q.add(w);box(q,a,.44,0,.045,.55,.045,steel)}box(q,0,.65,0,.8,.09,.72,seat);box(q,0,1,-.28,.78,.8,.08,seat);box(q,-.43,.75,0,.06,.65,.7,steel);box(q,.43,.75,0,.06,.65,.7,steel);return q}
+function makeLight(x,z){const fixture=box(scene,x,3.29,z,.72,.08,.3,mat('#a5a18d',.3,.15));const l=new THREE.PointLight(0xc6c4a9,.65,7,2);l.position.set(x,3.05,z);scene.add(l);return l}
+function makeDoor(x,z,rot=0){const q=new THREE.Group();q.position.set(x,0,z);q.rotation.y=rot;scene.add(q);const frame=mat('#4a514d',.65,.3),door=mat('#555c57',.85),handle=mat('#a69f87',.35,.7);box(q,-.62,1.45,0,.13,2.9,.18,frame);box(q,.62,1.45,0,.13,2.9,.18,frame);box(q,0,2.88,0,1.35,.15,.18,frame);box(q,0,1.42,-.02,1.1,2.72,.12,door);box(q,.39,1.36,.1,.035,.14,.05,handle);return q}
+function createHospital(){scene=new THREE.Scene();scene.background=new THREE.Color('#090d0d');scene.fog=new THREE.FogExp2('#101514',.032);camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.08,90);camera.position.set(-29,1.65,-29);camera.rotation.order='YXZ';renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.prepend(renderer.domElement);clock=new THREE.Clock();
+scene.add(new THREE.HemisphereLight(0x89918b,0x171b19,.42));const ambient=new THREE.AmbientLight(0x5c655f,.17);scene.add(ambient);
+const floor=box(scene,0,-.16,0,72,.3,72,floorMat,false);box(scene,0,3.55,0,72,.2,72,ceilMat,false);
+// A connected, cross-shaped hospital layout with side rooms.
+const segments=[
+[0,-22,42,1],[0,22,42,1],[-22,0,1,42],[22,0,1,42],
+[-10,-9,1,25],[10,-9,1,25],[-10,9,1,25],[10,9,1,25],
+[-22,-10,20,1],[22,-10,20,1],[-22,10,20,1],[22,10,20,1],
+[-29,-22,14,1],[29,-22,14,1],[-29,22,14,1],[29,22,14,1]
+];
+segments.forEach(([x,z,sx,sz])=>wall(x, z, sx, sz));
+// Room dividers create alcoves and open thresholds.
+for(const z of [-17,17]){wall(-17,z,1,9);wall(17,z,1,9);wall(-22,z-4,12,1);wall(22,z-4,12,1);wall(-22,z+4,12,1);wall(22,z+4,12,1)}
+for(const x of [-17,17]){wall(x,-17,9,1);wall(x,17,9,1);wall(x-4,-22,1,12);wall(x+4,-22,1,12);wall(x-4,22,1,12);wall(x+4,22,1,12)}
+// Scattered clinical furniture and abandoned equipment.
+makeBed(-15,-17,.15);makeBed(15,-17,-.2);makeBed(-15,17,Math.PI);makeBed(15,17,Math.PI+.25);
+makeWheelchair(-5,-14,.3);makeWheelchair(14,5,Math.PI/2);makeWheelchair(-14,7,-.5);
+makeCabinet(7,-15,Math.PI);makeCabinet(-7,15,0);makeCabinet(15,7,Math.PI/2);
+for(const [x,z] of [[-5,-24],[5,-24],[-5,0],[5,0],[-5,24],[5,24],[-24,-5],[0,-5],[24,-5],[-24,5],[0,5],[24,5]])makeLight(x,z);
+// Door frames and wall-mounted signs.
+for(const [x,z,r] of [[-10,-16,Math.PI/2],[10,-16,Math.PI/2],[-10,16,Math.PI/2],[10,16,Math.PI/2],[-16,-10,0],[16,-10,0],[-16,10,0],[16,10,0]])makeDoor(x,z,r);
+for(const [x,z] of [[-8,-8],[8,-8],[-8,8],[8,8]]){const sign=box(scene,x,2.55,z,.65,.25,.035,mat('#253b38',.6));}
+const exitLight=new THREE.PointLight(0x9e342c,1.8,9,2);exitLight.position.set(0,2.6,-29);scene.add(exitLight);
+// Emergency exit marker
+box(scene,0,2.55,-29,1.7,.42,.06,mat('#4d2421')); 
+const letters=canvasTexture((x,w,h)=>{x.fillStyle='#283b31';x.fillRect(0,0,w,h);x.fillStyle='#d7d9c7';x.font='bold 88px sans-serif';x.textAlign='center';x.fillText('EXIT',w/2,h*.72)},256,128);const signmat=new THREE.MeshBasicMaterial({map:letters});const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.65,.38),signmat);sign.position.set(0,2.55,-28.94);scene.add(sign);
+flash=new THREE.SpotLight(0xffe9c6,34,24,Math.PI/7,.48,1.4);flash.position.set(0,0,0);flash.target.position.set(0,0,-1);camera.add(flash);camera.add(flash.target);scene.add(camera);
+// Fuse pickups with emissive glass housing.
+for(const [x,z] of [[-17,-8],[17,8],[-8,17]]){const group=new THREE.Group();group.position.set(x,.95,z);scene.add(group);const base=mat('#3b403a',.35,.65),glow=new THREE.MeshStandardMaterial({color:'#c5b88b',emissive:'#a68d50',emissiveIntensity:2.2,roughness:.2,metalness:.3});const core=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.62,12),glow);core.rotation.z=Math.PI/2;group.add(core);const a=new THREE.Mesh(new THREE.TorusGeometry(.25,.035,8,20),base);a.rotation.y=Math.PI/2;group.add(a);const l=new THREE.PointLight(0xc9ad72,1.3,4);group.add(l);pickups.push({group,x,z,got:false})}
+createMonster();window.addEventListener('resize',resize);function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
 }
-function near(a,b,range){return Math.hypot(a.x-b.x,a.y-b.y)<range}
-function interact(){for(let i=0;i<cells.length;i++){if(!got[i]&&near(player,cells[i],.8)){got[i]=true;count.textContent='備用電源 '+got.filter(Boolean).length+' / 3';say('你找到一個備用電源。走廊裡傳來金屬聲……');sound('pickup');if(got.filter(Boolean).length===1){monster.active=true;say('遠處的燈閃了一下。你聽見腳步聲。')}return}}
-if(near(player,exit,1.2)){if(got.every(Boolean)){finish(true)}else say('安全門沒有電。還缺 '+(3-got.filter(Boolean).length)+' 個備用電源。');return}
-say('只有牆壁的回音。')}
-function finish(win){ended=true;started=false;end.style.display='flex';document.querySelector('#endtitle').textContent=win?'你逃出去了':'你被困在病棟';document.querySelector('#endtext').textContent=win?'天快亮了。你身後的門，慢慢自己關上。':'黑暗吞沒了最後一點光。這棟病院仍然沒有安靜。';}
-function move(dt){const speed=2.15*dt,rot=1.9*dt;if(keys.turnL||keys.ArrowLeft||keys.a)player.a-=rot;if(keys.turnR||keys.ArrowRight||keys.d)player.a+=rot;let f=(keys.forward||keys.w||keys.ArrowUp?1:0)-(keys.back||keys.s||keys.ArrowDown?1:0),side=(keys.right?1:0)-(keys.left?1:0);let dx=(Math.cos(player.a)*f-Math.sin(player.a)*side)*speed,dy=(Math.sin(player.a)*f+Math.cos(player.a)*side)*speed;if(!wall(player.x+dx*2,player.y))player.x+=dx;if(!wall(player.x,player.y+dy*2))player.y+=dy}
-function loop(t){if(!started)return;const dt=Math.min(.04,(t-last)/1000||0);last=t;elapsed+=dt;move(dt);
-if(monster.active){const d=Math.hypot(player.x-monster.x,player.y-monster.y);if(d>2.4){const a=Math.atan2(player.y-monster.y,player.x-monster.x);let nx=monster.x+Math.cos(a)*dt*.5,ny=monster.y+Math.sin(a)*dt*.5;if(!wall(nx,monster.y))monster.x=nx;if(!wall(monster.x,ny))monster.y=ny}
-if(d<4.2&&elapsed-heard>5){heard=elapsed;say('你身後傳來緩慢的腳步聲……');}
-if(d<.72){scare=1;sound('scare');render();setTimeout(()=>finish(false),450);return}
-if(d<5&&Math.random()<dt*.09){scare=Math.min(1,scare+.5)}
-}
-scare=Math.max(0,scare-dt*.65);if(elapsed>20&&elapsed<21)say('手電筒開始不穩定地閃爍。');render();requestAnimationFrame(loop)}
-function begin(){intro.style.display='none';started=true;ended=false;last=performance.now();sound('amb');requestAnimationFrame(loop)}
-function reset(){player.x=1.7;player.y=1.7;player.a=0;monster.x=13.2;monster.y=9.5;monster.active=false;got.fill(false);elapsed=0;heard=0;scare=0;count.textContent='備用電源 0 / 3';end.style.display='none';begin()}
-document.querySelector('#start').onclick=begin;document.querySelector('#retry').onclick=reset;
+function createMonster(){monster=new THREE.Group();scene.add(monster);monster.position.set(26,0,24);const skin=new THREE.MeshStandardMaterial({color:'#171b19',roughness:.98});const pale=new THREE.MeshStandardMaterial({color:'#b7b7a6',emissive:'#777764',emissiveIntensity:.55});const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.95,5,8),skin);torso.position.y=1.35;monster.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),skin);head.scale.set(.8,1.2,.8);head.position.set(0,2.15,0);monster.add(head);for(const x of [-.13,.13]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),pale);eye.position.set(x,2.19,-.23);monster.add(eye)}for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.9,4,6),skin);arm.position.set(side*.48,1.35,-.03);arm.rotation.z=side*-.23;monster.add(arm);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.75,4,6),skin);leg.position.set(side*.2,.45,0);monster.add(leg)}monster.visible=false;monster.userData.active=false}
+function sound(type){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain();o.connect(v);v.connect(audio.destination);if(type==='scare'){o.type='sawtooth';o.frequency.setValueAtTime(100,t);o.frequency.exponentialRampToValueAtTime(35,t+.7);v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.24,t+.04);v.gain.exponentialRampToValueAtTime(.0001,t+.8);o.start(t);o.stop(t+.82)}else{o.type='sine';o.frequency.value=type==='pickup'?540:58;v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(type==='pickup'?.07:.025,t+.04);v.gain.exponentialRampToValueAtTime(.0001,t+.5);o.start(t);o.stop(t+.52)}}catch(e){}}
+function say(t){msg.textContent=t;msg.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>msg.style.opacity=0,2400)}
+function collides(x,z){return colliders.some(o=>Math.abs(x-o.x)<o.sx/2+.34&&Math.abs(z-o.z)<o.sz/2+.34)}
+function interact(){if(!started)return;let found=pickups.find(p=>!p.got&&Math.hypot(player.x-p.x,player.z-p.z)<2.2);if(found){found.got=true;found.group.visible=false;const n=pickups.filter(p=>p.got).length;count.textContent='備用電源 '+n+' / 3';sound('pickup');if(n===1){monster.visible=true;monster.userData.active=true;say('遠處傳來金屬撞擊聲。你不是一個人。')}else say('你取下了一個備用電源。');return}if(Math.hypot(player.x,player.z+29)<3){if(pickups.every(p=>p.got))finish(true);else say('安全門沒有電。還缺 '+(3-pickups.filter(p=>p.got).length)+' 個備用電源。');return}say('你只聽見自己的呼吸聲。')}
+function finish(win){ended=true;started=false;end.style.display='flex';document.querySelector('#endtitle').textContent=win?'你逃出去了':'它追上了你';document.querySelector('#endtext').textContent=win?'你衝出醫院。身後的出口，在你回頭前自行關上。':'手電筒熄滅了。黑暗裡只剩下腳步聲。'}
+function begin(){intro.style.display='none';started=true;ended=false;elapsed=0;heard=0;clock.start();sound('amb');loading.style.display='none';renderer.domElement.requestPointerLock?.();renderer.setAnimationLoop(tick)}
+function reset(){player.x=0;player.z=-29;player.yaw=0;player.pitch=0;pickups.forEach(p=>{p.got=false;p.group.visible=true});count.textContent='備用電源 0 / 3';monster.position.set(26,0,24);monster.visible=false;monster.userData.active=false;end.style.display='none';begin()}
+function tick(){if(!started)return;const dt=Math.min(clock.getDelta(),.045);elapsed+=dt;const forward=(keys.forward||keys.w||keys.ArrowUp?1:0)-(keys.back||keys.s||keys.ArrowDown?1:0),side=(keys.right?1:0)-(keys.left?1:0);if(keys.turnL||keys.a||keys.ArrowLeft)player.yaw+=dt*1.65;if(keys.turnR||keys.d||keys.ArrowRight)player.yaw-=dt*1.65;const vx=(-Math.sin(player.yaw)*forward+Math.cos(player.yaw)*side)*player.speed*dt,vz=(-Math.cos(player.yaw)*forward-Math.sin(player.yaw)*side)*player.speed*dt;const nx=player.x+vx,nz=player.z+vz;if(!collides(nx,player.z))player.x=nx;if(!collides(player.x,nz))player.z=nz;
+camera.position.set(player.x,1.64,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');flash.position.set(0,0,0);flash.target.position.set(0,0,-1);
+if(monster.userData.active){const dx=player.x-monster.position.x,dz=player.z-monster.position.z,d=Math.hypot(dx,dz);if(d>1.05){const step=dt*(d<8?1.55:1.12),mx=monster.position.x+dx/d*step,mz=monster.position.z+dz/d*step;if(!collides(mx,monster.position.z))monster.position.x=mx;if(!collides(monster.position.x,mz))monster.position.z=mz;monster.lookAt(player.x,1.3,player.z)}if(d<10&&elapsed-heard>6){heard=elapsed;say('你身後的腳步聲越來越近……')}if(d<1.05){sound('scare');finish(false);return}}
+const flicker=1+Math.sin(elapsed*17)*.06+(Math.random()<.012?-.75:0);flash.intensity=34*Math.max(.2,flicker);if(elapsed>24&&elapsed<24.1)say('手電筒的光開始不穩定。');if(scare>0)scare-=dt;renderer.render(scene,camera)}
+document.querySelector('#start').addEventListener('click',begin);document.querySelector('#retry').addEventListener('click',reset);
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='e'&&!e.repeat)interact()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-document.querySelectorAll('.ctl').forEach(b=>{const k=b.dataset.key;const down=e=>{e.preventDefault();if(k==='use')interact();else keys[k]=true};const up=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)});
-render();
-})();
-</script></main></body></html>
+renderer?.domElement?.addEventListener('click',()=>{if(started&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.()});
+document.addEventListener('mousemove',e=>{if(started&&document.pointerLockElement===renderer?.domElement){player.yaw-=e.movementX*.0022;player.pitch=Math.max(-.45,Math.min(.45,player.pitch-e.movementY*.0018))}});
+document.querySelectorAll('.ctl').forEach(b=>{const k=b.dataset.key;const down=e=>{e.preventDefault();if(k==='use')interact();else keys[k]=true},up=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)});
+try{createHospital();loading.style.display='none';}catch(e){loading.textContent='3D 場景載入失敗，請重新整理。';console.error(e)}
+</script></body></html>
