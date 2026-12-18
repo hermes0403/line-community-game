@@ -18,7 +18,8 @@
 import * as THREE from 'three';
 const root=document.querySelector('#game'),loading=document.querySelector('#loading'),intro=document.querySelector('#intro'),end=document.querySelector('#end'),msg=document.querySelector('#msg'),count=document.querySelector('#count'),objective=document.querySelector('#objective');
 let scene,camera,renderer,clock,flash,monster,started=false,ended=false,elapsed=0,heard=0,scare=0,mouseDown=false,lastX=0,audio=null,amb=null;
-const keys={},colliders=[],pickups=[],decor=[];\nconst touchMove={x:0,y:0},touchLook={x:0,y:0};
+const keys={},colliders=[],pickups=[],decor=[];
+const touchMove={x:0,y:0},touchLook={x:0,y:0};
 const player={x:0,z:-17,yaw:0,pitch:0,speed:3.25};
 const WORLD=72;
 function canvasTexture(draw,w=512,h=512,repeat=1){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
